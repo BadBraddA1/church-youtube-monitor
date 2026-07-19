@@ -9,6 +9,35 @@ Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube c
 
 Designed for a TV in the booth or lobby — glanceable from across the room.
 
+## Install on a Raspberry Pi (one command)
+
+On the Pi (Raspberry Pi OS desktop), run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/main/install.sh | bash
+```
+
+That will:
+
+- Clone into `~/church-youtube-monitor`
+- Install Node, ffmpeg, yt-dlp, Chromium
+- Build the app and write `.env` (defaults to `@ArnoldCoC`)
+- Enable **systemd** so the monitor starts on every boot
+- Enable **desktop auto-login** + Chromium kiosk autostart
+
+Then reboot:
+
+```bash
+sudo reboot
+```
+
+Optional overrides:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/main/install.sh | \
+  YOUTUBE_CHANNEL=https://www.youtube.com/@ArnoldCoC bash
+```
+
 ## How it works
 
 - A small Node.js service watches your channel. **You only need a channel** (handle, UC… id, or URL). An optional **YouTube Data API key** makes live/chat checks more official/reliable when set.
@@ -21,25 +50,33 @@ Designed for a TV in the booth or lobby — glanceable from across the room.
 ## Requirements (Pi 5)
 
 - Raspberry Pi OS with desktop (or Chromium available)
-- Node.js 20+
-- `ffmpeg`, `yt-dlp`, `curl`
+- Network access (install needs sudo for apt packages)
 - A channel URL (API key optional)
 
-## First-time setup
+## Manual / Mac test
+
+```bash
+git clone https://github.com/BadBraddA1/church-youtube-monitor.git
+cd church-youtube-monitor
+cp .env.example .env   # channel already set to @ArnoldCoC
+npm ci
+npm run dev
+# open http://localhost:8787
+```
+
+## First-time setup (manual Pi, if not using install.sh)
 
 ### 1. Copy the project onto the Pi
 
 ```bash
-# e.g. from this machine, or clone wherever you keep it
-cd ~
-# project should live at ~/church-youtube-monitor
+git clone https://github.com/BadBraddA1/church-youtube-monitor.git ~/church-youtube-monitor
+cd ~/church-youtube-monitor
 ```
 
 ### 2. Install system deps
 
 ```bash
-cd ~/church-youtube-monitor
-chmod +x scripts/*.sh
+chmod +x scripts/*.sh install.sh
 ./scripts/setup-deps.sh
 ```
 
