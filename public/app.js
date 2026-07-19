@@ -100,6 +100,48 @@
     }
   }
 
+  function formatChatTime(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    } catch {
+      return "";
+    }
+  }
+
+  /** Chat phrases that usually mean viewers can't hear the stream. */
+  const NO_SOUND_RE =
+    /\b(no\s*sound|no\s*audio|can'?t\s*hear|cannot\s*hear|dont\s*hear|don'?t\s*hear|ain'?t\s*hear|without\s*(sound|audio)|sound\s*(is\s*)?(out|gone|dead|missing|broken)|audio\s*(is\s*)?(out|gone|dead|missing|broken)|mute[d]?|silence|silent|zero\s*volume|no\s*volume|turn\s*(the\s*)?(sound|audio|volume)\s*up|where'?s\s*(the\s*)?(sound|audio)|lost\s*(the\s*)?(sound|audio))\b/i;
+
+  function isNoSoundAlert(text) {
+    return NO_SOUND_RE.test(String(text || ""));
+  }
+
+  function renderChatMessage(msg) {
+    const row = document.createElement("div");
+    const alert = isNoSoundAlert(msg.text);
+    row.className = alert ? "chat-row chat-alert" : "chat-row";
+
+    const time = document.createElement("span");
+    time.className = "chat-time";
+    time.textContent = formatChatTime(msg.publishedAt);
+    time.title = msg.publishedAt || "";
+
+    const author = document.createElement("span");
+    author.className = "chat-author";
+    author.textContent = msg.author;
+
+    const text = document.createElement("span");
+    text.className = "chat-text";
+    text.textContent = msg.text;
+
+    row.append(time, author, text);
+    return row;
+  }
+
   function render(state) {
     if (!state) return;
 
@@ -181,16 +223,7 @@
         els.chat.appendChild(empty);
       } else {
         for (const msg of chat) {
-          const row = document.createElement("div");
-          row.className = "chat-row";
-          const author = document.createElement("span");
-          author.className = "chat-author";
-          author.textContent = msg.author;
-          const text = document.createElement("span");
-          text.className = "chat-text";
-          text.textContent = msg.text;
-          row.append(author, text);
-          els.chat.appendChild(row);
+          els.chat.appendChild(renderChatMessage(msg));
         }
         els.chat.scrollTop = els.chat.scrollHeight;
       }
