@@ -1,55 +1,38 @@
 (() => {
-  const els = {
-    connection: document.getElementById("connection"),
-    liveBadge: document.getElementById("liveBadge"),
-    title: document.getElementById("title"),
-    audioBadge: document.getElementById("audioBadge"),
-    meterFill: document.getElementById("meterFill"),
-    audioDb: document.getElementById("audioDb"),
-    silentTimer: document.getElementById("silentTimer"),
-    chat: document.getElementById("chat"),
-    updated: document.getElementById("updated"),
-    colorBars: document.getElementById("colorBars"),
-    livePlayer: document.getElementById("livePlayer"),
-    stage: document.querySelector(".stage"),
+  const ALERT_FLASH_MS = 10_000;
+  const NO_SOUND_RE =
+    /\b(no\s*sound|no\s*audio|can'?t\s*hear|cannot\s*hear|dont\s*hear|don'?t\s*hear|ain'?t\s*hear|without\s*(sound|audio)|sound\s*(is\s*)?(out|gone|dead|missing|broken)|audio\s*(is\s*)?(out|gone|dead|missing|broken)|mute[d]?|silence|silent|zero\s*volume|no\s*volume|turn\s*(the\s*)?(sound|audio|volume)\s*up|where'?s\s*(the\s*)?(sound|audio)|lost\s*(the\s*)?(sound|audio))\b/i;
+
+  const panels = {
+    youtube: bindPanel(document.getElementById("panel-youtube")),
+    facebook: bindPanel(document.getElementById("panel-facebook")),
   };
+  const platformsEl = document.querySelector(".platforms");
+  const updatedEl = document.getElementById("updated");
+  const clockEl = document.getElementById("clock");
 
-  let lastChatKey = "";
-  let lastVideoId = null;
-  let silentSinceMs = null;
-  let tickTimer = null;
+  const alertFlashUntil = new Map();
+  const lastChatKey = { youtube: "", facebook: "" };
+  const lastVideoKey = { youtube: null, facebook: null };
+  const silentSinceMs = { youtube: null, facebook: null };
+  const tickTimers = { youtube: null, facebook: null };
 
-  function showColorBars() {
-    lastVideoId = null;
-    els.colorBars.hidden = false;
-    els.livePlayer.hidden = true;
-    els.livePlayer.removeAttribute("src");
-  }
-
-  function showLiveEmbed(videoId) {
-    els.colorBars.hidden = true;
-    els.livePlayer.hidden = false;
-    if (lastVideoId === videoId && els.livePlayer.getAttribute("src")) {
-      return;
-    }
-    lastVideoId = videoId;
-    const params = new URLSearchParams({
-      autoplay: "1",
-      mute: "1",
-      controls: "1",
-      modestbranding: "1",
-      rel: "0",
-      playsinline: "1",
-    });
-    els.livePlayer.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params}`;
-  }
-
-  function updatePreview(state) {
-    if (state.live && state.videoId) {
-      showLiveEmbed(state.videoId);
-    } else {
-      showColorBars();
-    }
+  function bindPanel(root) {
+    const q = (name) => root.querySelector(`[data-el="${name}"]`);
+    return {
+      root,
+      connection: q("connection"),
+      liveBadge: q("liveBadge"),
+      title: q("title"),
+      colorBars: q("colorBars"),
+      livePlayer: q("livePlayer"),
+      pagePlugin: q("pagePlugin"),
+      audioBadge: q("audioBadge"),
+      meterFill: q("meterFill"),
+      audioDb: q("audioDb"),
+      silentTimer: q("silentTimer"),
+      chat: q("chat"),
+    };
   }
 
   function formatElapsed(ms) {
@@ -61,43 +44,6 @@
       return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
     return `${m}:${String(s).padStart(2, "0")}`;
-  }
-
-  function paintSilentTimer() {
-    if (silentSinceMs == null) {
-      els.silentTimer.hidden = true;
-      els.silentTimer.textContent = "";
-      els.stage.classList.remove("audio-alert");
-      return;
-    }
-    const elapsed = Date.now() - silentSinceMs;
-    els.silentTimer.hidden = false;
-    els.silentTimer.textContent = `NO AUDIO ${formatElapsed(elapsed)}`;
-    els.stage.classList.add("audio-alert");
-  }
-
-  function syncSilentClock(state) {
-    const active =
-      state.live && state.audio === "silent" && state.silentSince;
-    if (active) {
-      const next = Date.parse(state.silentSince);
-      if (!Number.isNaN(next)) {
-        silentSinceMs = next;
-      } else if (silentSinceMs == null) {
-        silentSinceMs = Date.now();
-      }
-      if (!tickTimer) {
-        tickTimer = setInterval(paintSilentTimer, 250);
-      }
-      paintSilentTimer();
-    } else {
-      silentSinceMs = null;
-      if (tickTimer) {
-        clearInterval(tickTimer);
-        tickTimer = null;
-      }
-      paintSilentTimer();
-    }
   }
 
   function formatChatTime(iso) {
@@ -112,30 +58,23 @@
     }
   }
 
-  /** Chat phrases that usually mean viewers can't hear the stream. */
-  const NO_SOUND_RE =
-    /\b(no\s*sound|no\s*audio|can'?t\s*hear|cannot\s*hear|dont\s*hear|don'?t\s*hear|ain'?t\s*hear|without\s*(sound|audio)|sound\s*(is\s*)?(out|gone|dead|missing|broken)|audio\s*(is\s*)?(out|gone|dead|missing|broken)|mute[d]?|silence|silent|zero\s*volume|no\s*volume|turn\s*(the\s*)?(sound|audio|volume)\s*up|where'?s\s*(the\s*)?(sound|audio)|lost\s*(the\s*)?(sound|audio))\b/i;
-
-  /** Flash no-sound alerts for 10s, then keep solid red. */
-  const ALERT_FLASH_MS = 10_000;
-  const alertFlashUntil = new Map();
-
   function isNoSoundAlert(text) {
     return NO_SOUND_RE.test(String(text || ""));
   }
 
-  function renderChatMessage(msg) {
+  function renderChatMessage(platformId, msg) {
     const row = document.createElement("div");
     row.className = "chat-row";
     const alert = isNoSoundAlert(msg.text);
+    const key = `${platformId}:${msg.id}`;
 
     if (alert) {
       row.classList.add("chat-alert");
       const now = Date.now();
-      if (!alertFlashUntil.has(msg.id)) {
-        alertFlashUntil.set(msg.id, now + ALERT_FLASH_MS);
+      if (!alertFlashUntil.has(key)) {
+        alertFlashUntil.set(key, now + ALERT_FLASH_MS);
       }
-      const until = alertFlashUntil.get(msg.id);
+      const until = alertFlashUntil.get(key);
       if (now < until) {
         row.classList.add("chat-alert-flash");
         window.setTimeout(() => {
@@ -161,102 +100,246 @@
     return row;
   }
 
-  function render(state) {
-    if (!state) return;
+  function showColorBars(panel) {
+    if (panel.colorBars) panel.colorBars.hidden = false;
+    if (panel.livePlayer) {
+      panel.livePlayer.hidden = true;
+      panel.livePlayer.removeAttribute("src");
+    }
+    if (panel.pagePlugin) panel.pagePlugin.hidden = true;
+  }
 
-    const connLabel =
+  function showYoutubeEmbed(panel, videoId) {
+    if (panel.colorBars) panel.colorBars.hidden = true;
+    if (panel.pagePlugin) panel.pagePlugin.hidden = true;
+    panel.livePlayer.hidden = false;
+    if (lastVideoKey.youtube === videoId && panel.livePlayer.getAttribute("src")) {
+      return;
+    }
+    lastVideoKey.youtube = videoId;
+    const params = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      controls: "1",
+      modestbranding: "1",
+      rel: "0",
+      playsinline: "1",
+    });
+    panel.livePlayer.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params}`;
+  }
+
+  function showFacebookEmbed(panel, state) {
+    if (panel.colorBars) panel.colorBars.hidden = true;
+    if (state.live && state.videoUrl) {
+      if (panel.pagePlugin) panel.pagePlugin.hidden = true;
+      panel.livePlayer.hidden = false;
+      const key = state.videoUrl;
+      if (lastVideoKey.facebook === key && panel.livePlayer.getAttribute("src")) {
+        return;
+      }
+      lastVideoKey.facebook = key;
+      const src = new URL("https://www.facebook.com/plugins/video.php");
+      src.searchParams.set("href", state.videoUrl);
+      src.searchParams.set("show_text", "false");
+      src.searchParams.set("autoplay", "true");
+      src.searchParams.set("mute", "0");
+      src.searchParams.set("width", "1280");
+      src.searchParams.set("height", "720");
+      panel.livePlayer.src = src.toString();
+      return;
+    }
+
+    // Offline: Facebook Page Plugin
+    panel.livePlayer.hidden = true;
+    panel.livePlayer.removeAttribute("src");
+    lastVideoKey.facebook = null;
+    if (panel.pagePlugin && state.pageUrl) {
+      panel.pagePlugin.hidden = false;
+      const src = new URL("https://www.facebook.com/plugins/page.php");
+      src.searchParams.set("href", state.pageUrl);
+      src.searchParams.set("tabs", "timeline");
+      src.searchParams.set("width", "500");
+      src.searchParams.set("height", "400");
+      src.searchParams.set("small_header", "true");
+      src.searchParams.set("adapt_container_width", "true");
+      src.searchParams.set("hide_cover", "false");
+      src.searchParams.set("show_facepile", "false");
+      if (panel.pagePlugin.getAttribute("src") !== src.toString()) {
+        panel.pagePlugin.src = src.toString();
+      }
+      if (panel.colorBars) panel.colorBars.hidden = true;
+    } else {
+      showColorBars(panel);
+    }
+  }
+
+  function paintSilentTimer(id) {
+    const panel = panels[id];
+    const since = silentSinceMs[id];
+    if (since == null) {
+      panel.silentTimer.hidden = true;
+      panel.silentTimer.textContent = "";
+      panel.root.classList.remove("audio-alert");
+      return;
+    }
+    panel.silentTimer.hidden = false;
+    panel.silentTimer.textContent = `NO AUDIO ${formatElapsed(Date.now() - since)}`;
+    panel.root.classList.add("audio-alert");
+  }
+
+  function syncSilentClock(id, state) {
+    const active = state.live && state.audio === "silent" && state.silentSince;
+    if (active) {
+      const next = Date.parse(state.silentSince);
+      if (!Number.isNaN(next)) silentSinceMs[id] = next;
+      else if (silentSinceMs[id] == null) silentSinceMs[id] = Date.now();
+      if (!tickTimers[id]) {
+        tickTimers[id] = setInterval(() => paintSilentTimer(id), 250);
+      }
+      paintSilentTimer(id);
+    } else {
+      silentSinceMs[id] = null;
+      if (tickTimers[id]) {
+        clearInterval(tickTimers[id]);
+        tickTimers[id] = null;
+      }
+      paintSilentTimer(id);
+    }
+  }
+
+  function renderPlatform(id, state) {
+    const panel = panels[id];
+    if (!panel) return;
+
+    if (!state || state.enabled === false) {
+      panel.root.hidden = true;
+      return;
+    }
+    panel.root.hidden = false;
+
+    panel.connection.textContent =
       state.connection === "ok"
         ? state.connectionDetail || "Connected"
         : state.connection === "error"
           ? state.connectionDetail || "Error"
           : state.connectionDetail || "Checking…";
-    els.connection.textContent = connLabel;
 
-    els.liveBadge.className = "live-badge";
+    panel.liveBadge.className = "live-badge";
     if (state.connection === "error" && !state.live) {
-      els.liveBadge.textContent = "ERROR";
-      els.liveBadge.classList.add("error");
-      els.title.textContent = state.connectionDetail || "Check API key / network";
+      panel.liveBadge.textContent = "ERROR";
+      panel.liveBadge.classList.add("error");
+      panel.title.textContent = state.connectionDetail || "Check config";
     } else if (state.live) {
-      els.liveBadge.textContent = "LIVE";
-      els.liveBadge.classList.add("live");
-      els.title.textContent = state.title || "Live stream";
+      panel.liveBadge.textContent = "LIVE";
+      panel.liveBadge.classList.add("live");
+      panel.title.textContent = state.title || "Live stream";
     } else if (state.connection === "checking") {
-      els.liveBadge.textContent = "CHECKING";
-      els.liveBadge.classList.add("checking");
-      els.title.textContent = "Looking for a live broadcast…";
+      panel.liveBadge.textContent = "CHECKING";
+      panel.liveBadge.classList.add("checking");
+      panel.title.textContent = "Looking for a live broadcast…";
     } else {
-      els.liveBadge.textContent = "OFFLINE";
-      els.liveBadge.classList.add("offline");
-      els.title.textContent = "Channel is not live right now";
+      panel.liveBadge.textContent = "OFFLINE";
+      panel.liveBadge.classList.add("offline");
+      panel.title.textContent =
+        id === "facebook" && state.pageUrl
+          ? "Page timeline (not live)"
+          : "Channel is not live right now";
     }
 
-    updatePreview(state);
-
-    els.audioBadge.className = "audio-badge";
-    els.meterFill.classList.remove("silent");
-    if (!state.live) {
-      els.audioBadge.textContent = "AUDIO —";
-      els.audioBadge.classList.add("unknown");
-      els.meterFill.style.width = "0%";
-      els.audioDb.textContent = "";
-    } else if (state.audio === "ok") {
-      els.audioBadge.textContent = "AUDIO OK";
-      els.audioBadge.classList.add("ok");
-    } else if (state.audio === "silent") {
-      els.audioBadge.textContent = "NO AUDIO";
-      els.audioBadge.classList.add("silent");
-      els.meterFill.classList.add("silent");
-    } else if (state.audio === "unavailable") {
-      els.audioBadge.textContent = "AUDIO ?";
-      els.audioBadge.classList.add("unavailable");
-      els.meterFill.style.width = "0%";
-      els.audioDb.textContent = "meter offline";
+    if (id === "youtube") {
+      if (state.live && state.videoId) showYoutubeEmbed(panel, state.videoId);
+      else {
+        lastVideoKey.youtube = null;
+        showColorBars(panel);
+      }
     } else {
-      els.audioBadge.textContent = "AUDIO …";
-      els.audioBadge.classList.add("unknown");
+      showFacebookEmbed(panel, state);
+    }
+
+    panel.audioBadge.className = "audio-badge";
+    panel.meterFill.classList.remove("silent");
+    if (!state.live) {
+      panel.audioBadge.textContent = "AUDIO —";
+      panel.audioBadge.classList.add("unknown");
+      panel.meterFill.style.width = "0%";
+      panel.audioDb.textContent = "";
+    } else if (state.audio === "ok") {
+      panel.audioBadge.textContent = "AUDIO OK";
+      panel.audioBadge.classList.add("ok");
+    } else if (state.audio === "silent") {
+      panel.audioBadge.textContent = "NO AUDIO";
+      panel.audioBadge.classList.add("silent");
+      panel.meterFill.classList.add("silent");
+    } else if (state.audio === "unavailable") {
+      panel.audioBadge.textContent = "AUDIO ?";
+      panel.audioBadge.classList.add("unavailable");
+      panel.meterFill.style.width = "0%";
+      panel.audioDb.textContent = "meter offline";
+    } else {
+      panel.audioBadge.textContent = "AUDIO …";
+      panel.audioBadge.classList.add("unknown");
     }
 
     if (state.live && typeof state.audioDb === "number") {
       const pct = Math.max(0, Math.min(100, ((state.audioDb + 60) / 60) * 100));
-      els.meterFill.style.width = `${pct}%`;
-      els.audioDb.textContent = `${state.audioDb.toFixed(1)} dB`;
+      panel.meterFill.style.width = `${pct}%`;
+      panel.audioDb.textContent = `${state.audioDb.toFixed(1)} dB`;
     }
 
-    syncSilentClock(state);
+    syncSilentClock(id, state);
 
     const chat = Array.isArray(state.chat) ? state.chat : [];
     const chatKey = chat.map((m) => m.id).join("|");
-    if (chatKey !== lastChatKey) {
-      lastChatKey = chatKey;
-      els.chat.replaceChildren();
+    if (chatKey !== lastChatKey[id]) {
+      lastChatKey[id] = chatKey;
+      panel.chat.replaceChildren();
       if (!state.live) {
         const empty = document.createElement("p");
         empty.className = "chat-empty";
-        empty.textContent = "Chat appears when the stream is live.";
-        els.chat.appendChild(empty);
+        empty.textContent =
+          id === "facebook"
+            ? "Comments appear when Facebook is live (Graph token recommended)."
+            : "Chat appears when the stream is live.";
+        panel.chat.appendChild(empty);
       } else if (chat.length === 0) {
         const empty = document.createElement("p");
         empty.className = "chat-empty";
-        empty.textContent = "Waiting for chat messages…";
-        els.chat.appendChild(empty);
+        empty.textContent =
+          id === "facebook" && !chat.length
+            ? "Waiting for comments… (needs FACEBOOK_ACCESS_TOKEN)"
+            : "Waiting for chat messages…";
+        panel.chat.appendChild(empty);
       } else {
-        const keep = new Set(chat.map((m) => m.id));
-        for (const id of [...alertFlashUntil.keys()]) {
-          if (!keep.has(id)) alertFlashUntil.delete(id);
+        const keep = new Set(chat.map((m) => `${id}:${m.id}`));
+        for (const key of [...alertFlashUntil.keys()]) {
+          if (key.startsWith(`${id}:`) && !keep.has(key)) {
+            alertFlashUntil.delete(key);
+          }
         }
         for (const msg of chat) {
-          els.chat.appendChild(renderChatMessage(msg));
+          panel.chat.appendChild(renderChatMessage(id, msg));
         }
-        els.chat.scrollTop = els.chat.scrollHeight;
+        panel.chat.scrollTop = panel.chat.scrollHeight;
       }
     }
+  }
+
+  function render(state) {
+    if (!state) return;
+
+    const yt = state.youtube;
+    const fb = state.facebook;
+    const ytOn = yt && yt.enabled !== false;
+    const fbOn = fb && fb.enabled !== false;
+
+    platformsEl.classList.toggle("single", !(ytOn && fbOn));
+    renderPlatform("youtube", yt);
+    renderPlatform("facebook", fb);
 
     try {
-      const t = new Date(state.updatedAt);
-      els.updated.textContent = `Updated ${t.toLocaleTimeString()}`;
+      updatedEl.textContent = `Updated ${new Date(state.updatedAt).toLocaleTimeString()}`;
     } catch {
-      els.updated.textContent = "Updated —";
+      updatedEl.textContent = "Updated —";
     }
   }
 
@@ -270,20 +353,21 @@
       }
     });
     es.onerror = () => {
-      els.connection.textContent = "Reconnecting…";
+      clockEl.textContent = "Reconnecting…";
       es.close();
       setTimeout(connect, 2000);
     };
   }
 
-  showColorBars();
+  setInterval(() => {
+    clockEl.textContent = new Date().toLocaleTimeString();
+  }, 1000);
 
   fetch("/api/state")
     .then((r) => r.json())
     .then(render)
     .catch(() => {
-      els.connection.textContent = "Waiting for server…";
-      showColorBars();
+      clockEl.textContent = "Waiting for server…";
     })
     .finally(connect);
 })();

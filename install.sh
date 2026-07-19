@@ -18,7 +18,9 @@ set -euo pipefail
 REPO_URL="${REPO_URL:-https://github.com/BadBraddA1/church-youtube-monitor.git}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/church-youtube-monitor}"
 CHANNEL_DEFAULT="${YOUTUBE_CHANNEL:-https://www.youtube.com/@ArnoldCoC}"
+FB_DEFAULT="${FACEBOOK_PAGE_URL:-https://www.facebook.com/arnoldchurchofchrist}"
 API_KEY_DEFAULT="${YOUTUBE_API_KEY:-}"
+FB_TOKEN_DEFAULT="${FACEBOOK_ACCESS_TOKEN:-}"
 
 echo "==> Church YouTube Monitor — Pi install"
 echo "    Target: $INSTALL_DIR"
@@ -83,6 +85,23 @@ if [[ -n "${API_KEY_DEFAULT}" ]]; then
     sed -i "s|^YOUTUBE_API_KEY=.*|YOUTUBE_API_KEY=${API_KEY_DEFAULT}|" .env
   else
     echo "YOUTUBE_API_KEY=${API_KEY_DEFAULT}" >> .env
+  fi
+fi
+
+# Facebook page (always ensure present)
+if ! grep -q '^FACEBOOK_PAGE_URL=' .env; then
+  echo "FACEBOOK_PAGE_URL=${FB_DEFAULT}" >> .env
+elif grep -q '^FACEBOOK_PAGE_URL=$' .env; then
+  sed -i "s|^FACEBOOK_PAGE_URL=.*|FACEBOOK_PAGE_URL=${FB_DEFAULT}|" .env
+fi
+if [[ -n "${FACEBOOK_PAGE_URL:-}" ]]; then
+  sed -i "s|^FACEBOOK_PAGE_URL=.*|FACEBOOK_PAGE_URL=${FACEBOOK_PAGE_URL}|" .env
+fi
+if [[ -n "${FB_TOKEN_DEFAULT}" ]]; then
+  if grep -q '^FACEBOOK_ACCESS_TOKEN=' .env; then
+    sed -i "s|^FACEBOOK_ACCESS_TOKEN=.*|FACEBOOK_ACCESS_TOKEN=${FB_TOKEN_DEFAULT}|" .env
+  else
+    echo "FACEBOOK_ACCESS_TOKEN=${FB_TOKEN_DEFAULT}" >> .env
   fi
 fi
 
@@ -156,7 +175,8 @@ echo "  Logs:   journalctl --user -u church-youtube-monitor -f"
 echo "  UI:     http://localhost:8787"
 echo "  Config: ${INSTALL_DIR}/.env"
 echo ""
-echo "  Channel: $(grep '^YOUTUBE_CHANNEL=' .env | cut -d= -f2-)"
+echo "  YouTube:  $(grep '^YOUTUBE_CHANNEL=' .env | cut -d= -f2-)"
+echo "  Facebook: $(grep '^FACEBOOK_PAGE_URL=' .env | cut -d= -f2-)"
 echo ""
 echo "Reboot to confirm kiosk autostart:"
 echo "  sudo reboot"
