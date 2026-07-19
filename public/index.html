@@ -11,74 +11,141 @@
     <main class="stage">
       <header class="brand-row">
         <p class="brand">Church Stream</p>
-        <p id="connection" class="connection">Connecting…</p>
+        <p id="clock" class="connection"></p>
       </header>
 
-      <div class="mid">
-        <div class="left-col">
-          <section class="status-block" aria-live="polite">
-            <p id="liveBadge" class="live-badge checking">CHECKING</p>
-            <h1 id="title" class="title">Looking for a live broadcast…</h1>
-          </section>
-
-          <section class="preview-block" aria-label="Livestream preview">
-            <div id="preview" class="preview">
-              <div id="colorBars" class="color-bars">
-                <div class="bars-main" aria-hidden="true">
-                  <span style="--bar:#c0c0c0"></span>
-                  <span style="--bar:#c0c000"></span>
-                  <span style="--bar:#00c0c0"></span>
-                  <span style="--bar:#00c000"></span>
-                  <span style="--bar:#c000c0"></span>
-                  <span style="--bar:#c00000"></span>
-                  <span style="--bar:#0000c0"></span>
-                </div>
-                <div class="bars-mid" aria-hidden="true">
-                  <span style="--bar:#0000c0"></span>
-                  <span style="--bar:#101010"></span>
-                  <span style="--bar:#c000c0"></span>
-                  <span style="--bar:#101010"></span>
-                  <span style="--bar:#00c0c0"></span>
-                  <span style="--bar:#101010"></span>
-                  <span style="--bar:#c0c0c0"></span>
-                </div>
-                <div class="bars-pluge" aria-hidden="true">
-                  <span style="--bar:#00214c"></span>
-                  <span style="--bar:#ffffff"></span>
-                  <span style="--bar:#2a00a0"></span>
-                  <span class="pluge-group">
-                    <i style="--bar:#000"></i>
-                    <i style="--bar:#0d0d0d"></i>
-                    <i style="--bar:#1a1a1a"></i>
-                    <i style="--bar:#0d0d0d"></i>
-                  </span>
-                </div>
-                <p class="bars-label">OFF AIR</p>
+      <div class="platforms">
+        <section class="platform" data-platform="youtube" id="panel-youtube">
+          <header class="platform-head">
+            <h2 class="platform-name">YouTube</h2>
+            <p class="platform-detail" data-el="connection">Connecting…</p>
+          </header>
+          <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
+          <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+          <div class="preview" data-el="preview">
+            <div class="color-bars" data-el="colorBars">
+              <div class="bars-main" aria-hidden="true">
+                <span style="--bar:#c0c0c0"></span>
+                <span style="--bar:#c0c000"></span>
+                <span style="--bar:#00c0c0"></span>
+                <span style="--bar:#00c000"></span>
+                <span style="--bar:#c000c0"></span>
+                <span style="--bar:#c00000"></span>
+                <span style="--bar:#0000c0"></span>
               </div>
-              <iframe
-                id="livePlayer"
-                class="live-player"
-                title="YouTube livestream"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen
-                hidden
-              ></iframe>
+              <div class="bars-mid" aria-hidden="true">
+                <span style="--bar:#0000c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#c000c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#00c0c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#c0c0c0"></span>
+              </div>
+              <div class="bars-pluge" aria-hidden="true">
+                <span style="--bar:#00214c"></span>
+                <span style="--bar:#ffffff"></span>
+                <span style="--bar:#2a00a0"></span>
+                <span class="pluge-group">
+                  <i style="--bar:#000"></i>
+                  <i style="--bar:#0d0d0d"></i>
+                  <i style="--bar:#1a1a1a"></i>
+                  <i style="--bar:#0d0d0d"></i>
+                </span>
+              </div>
+              <p class="bars-label">OFF AIR</p>
             </div>
-          </section>
-
-          <section class="audio-block" aria-live="polite">
-            <p id="audioBadge" class="audio-badge unknown">AUDIO —</p>
+            <iframe
+              class="live-player"
+              data-el="livePlayer"
+              title="YouTube livestream"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+              hidden
+            ></iframe>
+          </div>
+          <div class="audio-block">
+            <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
             <div class="meter" aria-hidden="true">
-              <div id="meterFill" class="meter-fill"></div>
+              <div class="meter-fill" data-el="meterFill"></div>
             </div>
-            <p id="audioDb" class="audio-db"></p>
-            <p id="silentTimer" class="silent-timer" hidden>NO AUDIO 0:00</p>
-          </section>
-        </div>
+            <p class="audio-db" data-el="audioDb"></p>
+            <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
+          </div>
+          <div class="chat-block">
+            <h4 class="chat-heading">Live chat</h4>
+            <div class="chat" data-el="chat" role="log"></div>
+          </div>
+        </section>
 
-        <section class="chat-block">
-          <h2 class="chat-heading">Live chat</h2>
-          <div id="chat" class="chat" role="log" aria-relevant="additions"></div>
+        <section class="platform" data-platform="facebook" id="panel-facebook">
+          <header class="platform-head">
+            <h2 class="platform-name">Facebook</h2>
+            <p class="platform-detail" data-el="connection">Connecting…</p>
+          </header>
+          <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
+          <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+          <div class="preview" data-el="preview">
+            <div class="color-bars" data-el="colorBars">
+              <div class="bars-main" aria-hidden="true">
+                <span style="--bar:#c0c0c0"></span>
+                <span style="--bar:#c0c000"></span>
+                <span style="--bar:#00c0c0"></span>
+                <span style="--bar:#00c000"></span>
+                <span style="--bar:#c000c0"></span>
+                <span style="--bar:#c00000"></span>
+                <span style="--bar:#0000c0"></span>
+              </div>
+              <div class="bars-mid" aria-hidden="true">
+                <span style="--bar:#0000c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#c000c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#00c0c0"></span>
+                <span style="--bar:#101010"></span>
+                <span style="--bar:#c0c0c0"></span>
+              </div>
+              <div class="bars-pluge" aria-hidden="true">
+                <span style="--bar:#00214c"></span>
+                <span style="--bar:#ffffff"></span>
+                <span style="--bar:#2a00a0"></span>
+                <span class="pluge-group">
+                  <i style="--bar:#000"></i>
+                  <i style="--bar:#0d0d0d"></i>
+                  <i style="--bar:#1a1a1a"></i>
+                  <i style="--bar:#0d0d0d"></i>
+                </span>
+              </div>
+              <p class="bars-label">OFF AIR</p>
+            </div>
+            <iframe
+              class="live-player"
+              data-el="livePlayer"
+              title="Facebook livestream"
+              allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+              allowfullscreen
+              hidden
+            ></iframe>
+            <iframe
+              class="live-player page-plugin"
+              data-el="pagePlugin"
+              title="Facebook page"
+              allow="clipboard-write; encrypted-media; picture-in-picture; web-share"
+              hidden
+            ></iframe>
+          </div>
+          <div class="audio-block">
+            <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
+            <div class="meter" aria-hidden="true">
+              <div class="meter-fill" data-el="meterFill"></div>
+            </div>
+            <p class="audio-db" data-el="audioDb"></p>
+            <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
+          </div>
+          <div class="chat-block">
+            <h4 class="chat-heading">Comments</h4>
+            <div class="chat" data-el="chat" role="log"></div>
+          </div>
         </section>
       </div>
 

@@ -79,8 +79,14 @@ async function main(): Promise<void> {
   });
 
   server.listen(config.port, "0.0.0.0", () => {
-    console.log(`Church YouTube Monitor → http://localhost:${config.port}`);
-    console.log(`Channel config: ${config.youtubeChannel}`);
+    console.log(`Church Stream Monitor → http://localhost:${config.port}`);
+    console.log(`YouTube: ${config.youtubeChannel}`);
+    if (config.facebookEnabled) {
+      console.log(
+        `Facebook: ${config.facebookPageUrl}` +
+          (config.hasFacebookToken ? " (Graph token set)" : " (page only)"),
+      );
+    }
   });
 
   const shutdown = () => {

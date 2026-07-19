@@ -1,13 +1,18 @@
-# Church YouTube Live Monitor
+# Church Stream Monitor (YouTube + Facebook)
 
-Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube channel and shows:
+Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s **YouTube** and **Facebook** pages side by side:
 
-1. **LIVE / OFFLINE**
-2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself — flashing timer shows how long audio has been gone)
-3. **Live chat** (timestamps on every message; “no sound” / “can’t hear” flash for 10s then stay red)
-4. **Livestream preview** — muted YouTube embed when live; **SMPTE-style color bars** (“OFF AIR”) when not live
+1. **LIVE / OFFLINE** per platform
+2. **AUDIO OK / NO AUDIO** (silence timer with flash)
+3. **Live chat / comments** (timestamps; “no sound” alerts flash 10s then stay red)
+4. **Preview** — live embed when on-air; color bars (YouTube) or page plugin (Facebook) when offline
 
 Designed for a TV in the booth or lobby — glanceable from across the room.
+
+Defaults:
+
+- YouTube: `https://www.youtube.com/@YOUR_CHANNEL`
+- Facebook: `https://www.facebook.com/YOUR_PAGE`
 
 ## Install on a Raspberry Pi (one command)
 
@@ -21,7 +26,7 @@ That will:
 
 - Clone into `~/church-youtube-monitor`
 - Install Node, ffmpeg, yt-dlp, Chromium
-- Build the app and write `.env` (uses a placeholder channel)
+- Build the app and write `.env` (YouTube + Facebook placeholders)
 - Enable **systemd** so the monitor starts on every boot
 - Enable **desktop auto-login** + Chromium kiosk autostart
 
@@ -35,30 +40,40 @@ Optional overrides:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/main/install.sh | \
-  YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL bash
+  YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL \
+  FACEBOOK_PAGE_URL=https://www.facebook.com/YOUR_PAGE \
+  bash
 ```
 
 ## How it works
 
-- A small Node.js service watches your channel. **You only need a channel** (handle, UC… id, or URL). An optional **YouTube Data API key** makes live/chat checks more official/reliable when set.
-- **Channel-only mode** (no API key): loads the channel’s `/live` page for status and uses YouTube’s public live-chat endpoint for messages.
-- While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO** with a flashing elapsed timer (and a flashing preview outline).
-- The UI preview window swaps between color bars (offline) and a muted YouTube embed (live) so the booth always has a clear “on air / off air” picture.
+- **YouTube:** channel URL is enough (optional YouTube Data API key). Live status, muted embed, chat, and stream-audio silence detection.
+- **Facebook:** page URL is enough to show the page plugin. For **reliable LIVE detection + comments**, add a Meta **Page access token** (`FACEBOOK_ACCESS_TOKEN`). Public probing is best-effort because Facebook blocks most logged-out scrapes.
+- While live, **yt-dlp + ffmpeg** meter stream loudness (Facebook audio often needs a token/cookies and may show `AUDIO ?`).
 - **Chromium** opens `http://localhost:8787` in kiosk mode on boot.
-- The browser gets live updates over **Server-Sent Events** (`/api/events`).
+
+### Optional Facebook Graph token
+
+1. Create a Meta app at [developers.facebook.com](https://developers.facebook.com/)
+2. Add **Facebook Login** / Pages permissions: `pages_read_engagement`, `pages_read_user_content`, `pages_show_list`
+3. Generate a **Page access token** for your congregation
+4. Put it in `.env` as `FACEBOOK_ACCESS_TOKEN=...` and restart the service
+
+Without a token, Facebook still appears on the kiosk (timeline plugin) and will flip to LIVE if the public probe finds a live video.
 
 ## Requirements (Pi 5)
 
 - Raspberry Pi OS with desktop (or Chromium available)
 - Network access (install needs sudo for apt packages)
-- A channel URL (API key optional)
+- YouTube channel URL (API key optional)
+- Facebook page URL (Page access token optional but recommended)
 
 ## Manual / Mac test
 
 ```bash
 git clone https://github.com/BadBraddA1/church-youtube-monitor.git
 cd church-youtube-monitor
-cp .env.example .env   # channel left for you to fill in
+cp .env.example .env   # YouTube + Facebook already filled in
 npm ci
 npm run dev
 # open http://localhost:8787
@@ -80,18 +95,20 @@ chmod +x scripts/*.sh install.sh
 ./scripts/setup-deps.sh
 ```
 
-### 3. Configure channel (API key optional)
+### 3. Configure channel / page (API keys optional)
 
 ```bash
 cp .env.example .env
 nano .env
 ```
 
-Minimum — channel only:
+Minimum:
 
 ```bash
 YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL
-# YOUTUBE_API_KEY=   # leave blank, or add a Data API v3 key if you want
+FACEBOOK_PAGE_URL=https://www.facebook.com/YOUR_PAGE
+# YOUTUBE_API_KEY=            # optional
+# FACEBOOK_ACCESS_TOKEN=      # optional but recommended for FB live + comments
 ```
 
 Optional API key (Google Cloud → enable YouTube Data API v3 → create key): used when present; if blank, channel-page mode is used automatically.
@@ -141,7 +158,7 @@ JSON snapshot: `http://localhost:8787/api/state`
 
 ## Boot checklist (Pi)
 
-- [ ] `.env` has `YOUTUBE_CHANNEL` (API key optional)
+- [ ] `.env` has `YOUTUBE_CHANNEL` and `FACEBOOK_PAGE_URL` (tokens optional)
 - [ ] `systemctl --user status church-youtube-monitor` is **active**
 - [ ] Browser shows LIVE when the church is streaming
 - [ ] Chat scrolls during service

@@ -14,7 +14,7 @@ export type AudioLevelCallback = (info: {
 export class AudioMeter {
   private yt: ChildProcess | null = null;
   private ffmpeg: ChildProcess | null = null;
-  private videoId: string | null = null;
+  private sourceKey: string | null = null;
   private lastAboveAt = Date.now();
   private stopping = false;
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
@@ -25,20 +25,21 @@ export class AudioMeter {
     private readonly onLevel: AudioLevelCallback,
   ) {}
 
-  start(videoId: string): void {
-    if (this.videoId === videoId && (this.yt || this.ffmpeg)) {
+  /** Accept a YouTube video id or any stream URL yt-dlp understands. */
+  start(videoIdOrUrl: string): void {
+    if (this.sourceKey === videoIdOrUrl && (this.yt || this.ffmpeg)) {
       return;
     }
     this.stop();
-    this.videoId = videoId;
+    this.sourceKey = videoIdOrUrl;
     this.stopping = false;
     this.lastAboveAt = Date.now();
-    this.spawnPipeline(videoId);
+    this.spawnPipeline(videoIdOrUrl);
   }
 
   stop(): void {
     this.stopping = true;
-    this.videoId = null;
+    this.sourceKey = null;
     if (this.restartTimer) {
       clearTimeout(this.restartTimer);
       this.restartTimer = null;
@@ -60,19 +61,21 @@ export class AudioMeter {
     this.yt = null;
   }
 
-  private scheduleRestart(videoId: string, delayMs: number): void {
-    if (this.stopping || this.videoId !== videoId) return;
+  private scheduleRestart(source: string, delayMs: number): void {
+    if (this.stopping || this.sourceKey !== source) return;
     if (this.restartTimer) clearTimeout(this.restartTimer);
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null;
-      if (this.stopping || this.videoId !== videoId) return;
+      if (this.stopping || this.sourceKey !== source) return;
       this.killChildren();
-      this.spawnPipeline(videoId);
+      this.spawnPipeline(source);
     }, delayMs);
   }
 
-  private spawnPipeline(videoId: string): void {
-    const url = `https://www.youtube.com/watch?v=${videoId}`;
+  private spawnPipeline(videoIdOrUrl: string): void {
+    const url = /^https?:\/\//i.test(videoIdOrUrl)
+      ? videoIdOrUrl
+      : `https://www.youtube.com/watch?v=${videoIdOrUrl}`;
 
     const yt = spawn(
       "yt-dlp",
@@ -130,14 +133,14 @@ export class AudioMeter {
     });
 
     const onExit = (label: string, code: number | null) => {
-      if (this.stopping || this.videoId !== videoId) return;
+      if (this.stopping || this.sourceKey !== videoIdOrUrl) return;
       this.onLevel({
         db: null,
         silent: false,
         unavailable: true,
         detail: `${label} exited (${code ?? "?"})`,
       });
-      this.scheduleRestart(videoId, 5_000);
+      this.scheduleRestart(videoIdOrUrl, 5_000);
     };
 
     yt.on("exit", (code) => onExit("yt-dlp", code));
@@ -149,7 +152,7 @@ export class AudioMeter {
         unavailable: true,
         detail: `yt-dlp: ${err.message}`,
       });
-      this.scheduleRestart(videoId, 10_000);
+      this.scheduleRestart(videoIdOrUrl, 10_000);
     });
     ffmpeg.on("error", (err) => {
       this.onLevel({
@@ -158,7 +161,7 @@ export class AudioMeter {
         unavailable: true,
         detail: `ffmpeg: ${err.message}`,
       });
-      this.scheduleRestart(videoId, 10_000);
+      this.scheduleRestart(videoIdOrUrl, 10_000);
     });
   }
 
