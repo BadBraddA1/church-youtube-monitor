@@ -1,29 +1,44 @@
 import type { AppConfig } from "./config.js";
 import type { StateStore } from "./store.js";
 import { AudioMeter } from "./audioMeter.js";
+import { normalizeChannel } from "./channel.js";
 import {
   fetchLiveChatPage,
   findLiveBroadcast,
   resolveChannelId,
   YoutubeApiError,
+  type LiveBroadcast,
 } from "./youtube.js";
+import {
+  fetchPublicLiveChatPage,
+  findLiveBroadcastPublic,
+  openPublicChatSession,
+  type PublicChatSession,
+} from "./youtubePublic.js";
 import type { ChatMessage } from "./types.js";
 
 export class Monitor {
   private channelId: string | null = null;
   private liveChatId: string | null = null;
   private chatPageToken: string | undefined;
+  private publicChat: PublicChatSession | null = null;
   private seenChatIds = new Set<string>();
   private chat: ChatMessage[] = [];
   private liveTimer: ReturnType<typeof setTimeout> | null = null;
   private chatTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private readonly audio: AudioMeter;
+  private readonly channelLabel: string;
 
   constructor(
     private readonly config: AppConfig,
     private readonly store: StateStore,
   ) {
+    this.channelLabel =
+      normalizeChannel(config.youtubeChannel).handle ||
+      normalizeChannel(config.youtubeChannel).channelId ||
+      config.youtubeChannel;
+
     this.audio = new AudioMeter(
       config.silenceDbThreshold,
       config.silenceHoldSec,
@@ -45,38 +60,47 @@ export class Monitor {
   }
 
   async start(): Promise<void> {
-    if (!this.config.youtubeApiKey) {
+    try {
+      normalizeChannel(this.config.youtubeChannel);
+    } catch (err) {
       this.store.patch({
         connection: "error",
-        connectionDetail:
-          "Set YOUTUBE_API_KEY in .env (YouTube Data API v3)",
+        connectionDetail: formatErr(err),
         live: false,
         audio: "unknown",
       });
       return;
     }
 
+    const mode = this.config.hasApiKey ? "API + channel" : "channel only";
     this.store.patch({
       connection: "checking",
-      connectionDetail: "Resolving channel…",
+      connectionDetail: `Starting (${mode})…`,
     });
 
-    try {
-      this.channelId = await resolveChannelId(
-        this.config.youtubeChannel,
-        this.config.youtubeApiKey,
-      );
+    if (this.config.hasApiKey) {
+      try {
+        this.channelId = await resolveChannelId(
+          this.config.youtubeChannel,
+          this.config.youtubeApiKey,
+        );
+        this.store.patch({
+          connection: "ok",
+          connectionDetail: `API · ${this.channelLabel}`,
+        });
+      } catch (err) {
+        // Fall back to public channel mode if API resolve fails
+        this.store.patch({
+          connection: "checking",
+          connectionDetail: `API resolve failed, using channel page…`,
+        });
+        console.warn("[monitor] API channel resolve failed:", formatErr(err));
+      }
+    } else {
       this.store.patch({
         connection: "ok",
-        connectionDetail: `Channel ${this.channelId}`,
+        connectionDetail: `Channel · ${this.channelLabel}`,
       });
-    } catch (err) {
-      this.store.patch({
-        connection: "error",
-        connectionDetail: formatErr(err),
-      });
-      this.scheduleLive(15_000);
-      return;
     }
 
     await this.pollLive();
@@ -105,35 +129,42 @@ export class Monitor {
     }, ms);
   }
 
+  private async detectLive(): Promise<LiveBroadcast | null> {
+    if (this.config.hasApiKey && this.channelId) {
+      try {
+        return await findLiveBroadcast(
+          this.channelId,
+          this.config.youtubeApiKey,
+        );
+      } catch (err) {
+        console.warn("[monitor] API live check failed, trying public:", formatErr(err));
+      }
+    }
+    return findLiveBroadcastPublic(this.config.youtubeChannel);
+  }
+
   private async pollLive(): Promise<void> {
     if (this.stopped) return;
 
-    if (!this.channelId) {
+    if (this.config.hasApiKey && !this.channelId) {
       try {
         this.channelId = await resolveChannelId(
           this.config.youtubeChannel,
           this.config.youtubeApiKey,
         );
-      } catch (err) {
-        this.store.patch({
-          connection: "error",
-          connectionDetail: formatErr(err),
-        });
-        this.scheduleLive(30_000);
-        return;
+      } catch {
+        // stay on public path
       }
     }
 
     try {
-      const live = await findLiveBroadcast(
-        this.channelId,
-        this.config.youtubeApiKey,
-      );
+      const live = await this.detectLive();
 
       if (!live) {
         const wasLive = this.store.get().live;
         this.liveChatId = null;
         this.chatPageToken = undefined;
+        this.publicChat = null;
         this.seenChatIds.clear();
         this.chat = [];
         this.audio.stop();
@@ -143,7 +174,9 @@ export class Monitor {
         }
         this.store.patch({
           connection: "ok",
-          connectionDetail: wasLive ? "Stream ended" : "Not live",
+          connectionDetail: wasLive
+            ? `Stream ended · ${this.channelLabel}`
+            : `Not live · ${this.channelLabel}`,
           live: false,
           videoId: null,
           title: null,
@@ -161,10 +194,9 @@ export class Monitor {
         this.seenChatIds.clear();
         this.chat = [];
         this.liveChatId = live.liveChatId;
+        this.publicChat = null;
         this.audio.start(live.videoId);
-        if (live.liveChatId) {
-          this.scheduleChat(500);
-        }
+        this.scheduleChat(500);
       } else if (live.liveChatId && live.liveChatId !== this.liveChatId) {
         this.liveChatId = live.liveChatId;
         this.chatPageToken = undefined;
@@ -173,7 +205,7 @@ export class Monitor {
 
       this.store.patch({
         connection: "ok",
-        connectionDetail: "Live",
+        connectionDetail: `Live · ${this.channelLabel}`,
         live: true,
         videoId: live.videoId,
         title: live.title,
@@ -191,38 +223,46 @@ export class Monitor {
   }
 
   private async pollChat(): Promise<void> {
-    if (this.stopped || !this.liveChatId) return;
+    if (this.stopped) return;
+    const videoId = this.store.get().videoId;
+    if (!this.store.get().live || !videoId) return;
 
     try {
-      const page = await fetchLiveChatPage(
-        this.liveChatId,
-        this.config.youtubeApiKey,
-        this.chatPageToken,
-      );
-
-      let added = false;
-      for (const msg of page.messages) {
-        if (this.seenChatIds.has(msg.id)) continue;
-        this.seenChatIds.add(msg.id);
-        this.chat.push(msg);
-        added = true;
+      // Prefer official API when we have a key + liveChatId
+      if (this.config.hasApiKey && this.liveChatId) {
+        const page = await fetchLiveChatPage(
+          this.liveChatId,
+          this.config.youtubeApiKey,
+          this.chatPageToken,
+        );
+        this.ingestMessages(page.messages);
+        this.chatPageToken = page.nextPageToken;
+        const interval = Math.max(
+          page.pollingIntervalMillis,
+          this.config.chatPollMs,
+        );
+        this.scheduleChat(interval);
+        return;
       }
 
-      if (this.chat.length > this.config.chatHistoryLimit) {
-        this.chat = this.chat.slice(-this.config.chatHistoryLimit);
+      // Public Innertube chat (no Google Cloud API key required)
+      if (!this.publicChat) {
+        this.publicChat = await openPublicChatSession(videoId);
+        if (!this.publicChat) {
+          this.store.patch({
+            connectionDetail: `Live · chat unavailable · ${this.channelLabel}`,
+          });
+          this.scheduleChat(15_000);
+          return;
+        }
       }
 
-      // Bound seen set size
-      if (this.seenChatIds.size > this.config.chatHistoryLimit * 3) {
-        this.seenChatIds = new Set(this.chat.map((m) => m.id));
-      }
-
-      this.chatPageToken = page.nextPageToken;
-
-      if (added || this.store.get().chat.length !== this.chat.length) {
-        this.store.patch({ chat: [...this.chat] });
-      }
-
+      const page = await fetchPublicLiveChatPage(this.publicChat);
+      this.publicChat = {
+        ...this.publicChat,
+        continuation: page.continuation,
+      };
+      this.ingestMessages(page.messages);
       const interval = Math.max(
         page.pollingIntervalMillis,
         this.config.chatPollMs,
@@ -231,13 +271,39 @@ export class Monitor {
     } catch (err) {
       const detail = formatErr(err);
       if (err instanceof YoutubeApiError && err.status === 403) {
-        this.store.patch({
-          connectionDetail: `Chat: ${detail}`,
-        });
-        this.scheduleChat(30_000);
+        // Fall back to public chat
+        this.liveChatId = null;
+        this.publicChat = null;
+        this.scheduleChat(2_000);
         return;
       }
+      console.warn("[monitor] chat poll:", detail);
+      this.publicChat = null;
       this.scheduleChat(8_000);
+    }
+  }
+
+  private ingestMessages(
+    messages: { id: string; author: string; text: string; publishedAt: string }[],
+  ): void {
+    let added = false;
+    for (const msg of messages) {
+      if (this.seenChatIds.has(msg.id)) continue;
+      this.seenChatIds.add(msg.id);
+      this.chat.push(msg);
+      added = true;
+    }
+
+    if (this.chat.length > this.config.chatHistoryLimit) {
+      this.chat = this.chat.slice(-this.config.chatHistoryLimit);
+    }
+
+    if (this.seenChatIds.size > this.config.chatHistoryLimit * 3) {
+      this.seenChatIds = new Set(this.chat.map((m) => m.id));
+    }
+
+    if (added || this.store.get().chat.length !== this.chat.length) {
+      this.store.patch({ chat: [...this.chat] });
     }
   }
 }

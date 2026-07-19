@@ -11,7 +11,8 @@ Designed for a TV in the booth or lobby — glanceable from across the room.
 
 ## How it works
 
-- A small Node.js service on the Pi polls the **YouTube Data API** for a live broadcast and chat.
+- A small Node.js service watches your channel. **You only need a channel** (handle, UC… id, or URL). An optional **YouTube Data API key** makes live/chat checks more official/reliable when set.
+- **Channel-only mode** (no API key): loads the channel’s `/live` page for status and uses YouTube’s public live-chat endpoint for messages.
 - While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO**.
 - The UI preview window swaps between color bars (offline) and a muted YouTube embed (live) so the booth always has a clear “on air / off air” picture.
 - **Chromium** opens `http://localhost:8787` in kiosk mode on boot.
@@ -22,7 +23,7 @@ Designed for a TV in the booth or lobby — glanceable from across the room.
 - Raspberry Pi OS with desktop (or Chromium available)
 - Node.js 20+
 - `ffmpeg`, `yt-dlp`, `curl`
-- A free **YouTube Data API v3** key ([Google Cloud Console](https://console.cloud.google.com/))
+- A channel URL (API key optional)
 
 ## First-time setup
 
@@ -42,26 +43,21 @@ chmod +x scripts/*.sh
 ./scripts/setup-deps.sh
 ```
 
-### 3. Configure channel + API key
+### 3. Configure channel (API key optional)
 
 ```bash
 cp .env.example .env
 nano .env
 ```
 
-Set at least:
+Minimum — channel only:
 
 ```bash
-YOUTUBE_CHANNEL=@YourChurchHandle   # or UC… channel ID
-YOUTUBE_API_KEY=your_api_key_here
+YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL
+# YOUTUBE_API_KEY=   # leave blank, or add a Data API v3 key if you want
 ```
 
-**API key steps (once):**
-
-1. Google Cloud → create/select a project  
-2. Enable **YouTube Data API v3**  
-3. Credentials → **API key**  
-4. Paste into `.env` (restrict the key to YouTube Data API if you like)
+Optional API key (Google Cloud → enable YouTube Data API v3 → create key): used when present; if blank, channel-page mode is used automatically.
 
 Optional tuning:
 
@@ -108,7 +104,7 @@ JSON snapshot: `http://localhost:8787/api/state`
 
 ## Boot checklist (Pi)
 
-- [ ] `.env` has real `YOUTUBE_CHANNEL` and `YOUTUBE_API_KEY`
+- [ ] `.env` has `YOUTUBE_CHANNEL` (API key optional)
 - [ ] `systemctl --user status church-youtube-monitor` is **active**
 - [ ] Browser shows LIVE when the church is streaming
 - [ ] Chat scrolls during service
@@ -119,12 +115,12 @@ JSON snapshot: `http://localhost:8787/api/state`
 
 | Symptom | What to check |
 |---------|----------------|
-| **ERROR** / “Set YOUTUBE_API_KEY” | `.env` missing key; restart service after edit |
-| Channel never resolves | Handle vs `UC…` ID; API key has YouTube Data API enabled |
-| LIVE but no chat | Stream may have chat disabled; or quota/403 — see `journalctl --user -u church-youtube-monitor -f` |
+| **ERROR** / channel empty | Set `YOUTUBE_CHANNEL` to handle or URL |
+| Channel never goes live | URL/handle typos; try `@YOUR_CHANNEL` or full `https://www.youtube.com/@YOUR_CHANNEL` |
+| LIVE but no chat | Chat may be disabled on the stream; or retry — public chat re-opens session automatically |
 | **AUDIO ?** | Install/update `yt-dlp` and `ffmpeg`; live stream must be publicly accessible |
 | Kiosk doesn’t open | Autostart desktop file under `~/.config/autostart/`; run `scripts/start-kiosk.sh` manually |
-| Quota errors | One Pi + one channel is normally fine; reduce poll frequency if needed |
+| Quota errors (API mode) | One Pi + one channel is normally fine; leave `YOUTUBE_API_KEY` blank to use channel-only mode |
 
 Useful logs:
 
