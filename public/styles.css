@@ -1,0 +1,222 @@
+:root {
+  --bg0: #0b1210;
+  --bg1: #12201a;
+  --ink: #f2f7f4;
+  --muted: #8fa396;
+  --live: #e11d48;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #f87171;
+  --line: rgba(242, 247, 244, 0.12);
+  --font-display: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 700px at 10% -10%, #1a3328 0%, transparent 55%),
+    radial-gradient(900px 600px at 100% 20%, #1c1520 0%, transparent 50%),
+    linear-gradient(160deg, var(--bg0), var(--bg1));
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.stage {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: clamp(0.75rem, 2vh, 1.5rem);
+  padding: clamp(1rem, 3vh, 2rem) clamp(1.25rem, 4vw, 3rem);
+}
+
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.brand {
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.connection {
+  font-size: clamp(0.85rem, 1.6vw, 1rem);
+  color: var(--muted);
+  text-align: right;
+}
+
+.status-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.live-badge {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 10vw, 7rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.live-badge.live {
+  color: var(--live);
+  text-shadow: 0 0 40px rgba(225, 29, 72, 0.35);
+}
+
+.live-badge.offline {
+  color: var(--muted);
+}
+
+.live-badge.checking,
+.live-badge.error {
+  color: var(--warn);
+}
+
+.title {
+  font-size: clamp(1.15rem, 3vw, 2rem);
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 40ch;
+  line-height: 1.25;
+}
+
+.audio-block {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, 18rem) auto;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.audio-badge {
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.audio-badge.ok {
+  color: var(--ok);
+}
+
+.audio-badge.silent {
+  color: var(--err);
+}
+
+.audio-badge.unknown,
+.audio-badge.unavailable {
+  color: var(--muted);
+}
+
+.meter {
+  height: 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #166534, var(--ok));
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.meter-fill.silent {
+  background: linear-gradient(90deg, #7f1d1d, var(--err));
+}
+
+.audio-db {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 0.95rem;
+  min-width: 5ch;
+}
+
+.chat-block {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+
+.chat-heading {
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-right: 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.chat-empty {
+  color: var(--muted);
+  font-size: 1.05rem;
+  margin-top: 0.5rem;
+}
+
+.chat-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 12rem) 1fr;
+  gap: 0.75rem 1rem;
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  line-height: 1.35;
+}
+
+.chat-author {
+  font-weight: 700;
+  color: #a7f3d0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-text {
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.footer {
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
+}
+
+@media (max-width: 700px) {
+  .audio-block {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}

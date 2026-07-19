@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Church YouTube Monitor Kiosk
+Comment=Fullscreen Chromium kiosk for church stream status
+Exec=/home/REPLACE_USER/church-youtube-monitor/scripts/start-kiosk.sh
+X-GNOME-Autostart-enabled=true
+StartupNotify=false
+Terminal=false

@@ -1,0 +1,17 @@
+[Unit]
+Description=Church YouTube Live Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/church-youtube-monitor
+EnvironmentFile=-%h/church-youtube-monitor/.env
+ExecStart=/usr/bin/env node dist/index.js
+Restart=always
+RestartSec=5
+# Give yt-dlp / ffmpeg room when a stream starts
+LimitNOFILE=65535
+
+[Install]
+WantedBy=default.target

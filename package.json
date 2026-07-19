@@ -1,0 +1,24 @@
+{
+  "name": "church-youtube-monitor",
+  "version": "1.0.0",
+  "description": "Fullscreen Raspberry Pi kiosk: YouTube live status, stream audio silence detection, and live chat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,148 @@
+# Church YouTube Live Monitor
+
+Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube channel and shows:
+
+1. **LIVE / OFFLINE**
+2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself)
+3. **Live chat**
+
+Designed for a TV in the booth or lobby — glanceable from across the room.
+
+## How it works
+
+- A small Node.js service on the Pi polls the **YouTube Data API** for a live broadcast and chat.
+- While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO**.
+- **Chromium** opens `http://localhost:8787` in kiosk mode on boot.
+- The browser gets live updates over **Server-Sent Events** (`/api/events`).
+
+## Requirements (Pi 5)
+
+- Raspberry Pi OS with desktop (or Chromium available)
+- Node.js 20+
+- `ffmpeg`, `yt-dlp`, `curl`
+- A free **YouTube Data API v3** key ([Google Cloud Console](https://console.cloud.google.com/))
+
+## First-time setup
+
+### 1. Copy the project onto the Pi
+
+```bash
+# e.g. from this machine, or clone wherever you keep it
+cd ~
+# project should live at ~/church-youtube-monitor
+```
+
+### 2. Install system deps
+
+```bash
+cd ~/church-youtube-monitor
+chmod +x scripts/*.sh
+./scripts/setup-deps.sh
+```
+
+### 3. Configure channel + API key
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+Set at least:
+
+```bash
+YOUTUBE_CHANNEL=@YourChurchHandle   # or UC… channel ID
+YOUTUBE_API_KEY=your_api_key_here
+```
+
+**API key steps (once):**
+
+1. Google Cloud → create/select a project  
+2. Enable **YouTube Data API v3**  
+3. Credentials → **API key**  
+4. Paste into `.env` (restrict the key to YouTube Data API if you like)
+
+Optional tuning:
+
+| Variable | Meaning | Default |
+|----------|---------|---------|
+| `PORT` | Local web UI port | `8787` |
+| `LIVE_POLL_MS` | How often to re-check live status | `45000` |
+| `CHAT_POLL_MS` | Minimum chat poll interval | `4000` |
+| `SILENCE_DB_THRESHOLD` | dBFS below this = silence | `-40` |
+| `SILENCE_HOLD_SEC` | Seconds of silence before **NO AUDIO** | `8` |
+| `CHAT_HISTORY_LIMIT` | Messages kept on screen | `80` |
+
+### 4. Build and install boot services
+
+```bash
+npm ci
+npm run build
+./scripts/install-pi.sh
+```
+
+That enables:
+
+- `systemd --user` service `church-youtube-monitor` (API + UI)
+- Desktop autostart for Chromium kiosk
+
+Reboot once, or:
+
+```bash
+systemctl --user restart church-youtube-monitor
+~/church-youtube-monitor/scripts/start-kiosk.sh
+```
+
+## Laptop / quick test (no kiosk)
+
+```bash
+cp .env.example .env   # add key + channel
+npm ci
+npm run dev
+# open http://localhost:8787
+```
+
+Health check: `http://localhost:8787/api/health`  
+JSON snapshot: `http://localhost:8787/api/state`
+
+## Boot checklist (Pi)
+
+- [ ] `.env` has real `YOUTUBE_CHANNEL` and `YOUTUBE_API_KEY`
+- [ ] `systemctl --user status church-youtube-monitor` is **active**
+- [ ] Browser shows LIVE when the church is streaming
+- [ ] Chat scrolls during service
+- [ ] Mute the sanctuary send briefly → UI shows **NO AUDIO** within ~`SILENCE_HOLD_SEC` (after first live test, tune `SILENCE_DB_THRESHOLD` if needed)
+- [ ] Screen does not blank (kiosk script turns off DPMS when `xset` exists)
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---------|----------------|
+| **ERROR** / “Set YOUTUBE_API_KEY” | `.env` missing key; restart service after edit |
+| Channel never resolves | Handle vs `UC…` ID; API key has YouTube Data API enabled |
+| LIVE but no chat | Stream may have chat disabled; or quota/403 — see `journalctl --user -u church-youtube-monitor -f` |
+| **AUDIO ?** | Install/update `yt-dlp` and `ffmpeg`; live stream must be publicly accessible |
+| Kiosk doesn’t open | Autostart desktop file under `~/.config/autostart/`; run `scripts/start-kiosk.sh` manually |
+| Quota errors | One Pi + one channel is normally fine; reduce poll frequency if needed |
+
+Useful logs:
+
+```bash
+journalctl --user -u church-youtube-monitor -f
+```
+
+## Project layout
+
+```
+church-youtube-monitor/
+  src/           Node/TS service (config, YouTube, chat, audio meter, SSE)
+  public/        Fullscreen kiosk UI
+  scripts/       Pi deps, kiosk start, install
+  deploy/        systemd unit + autostart .desktop
+  .env.example   Config template
+```
+
+## Notes
+
+- Audio detection measures **decoded YouTube stream loudness**, not a local sound-board mic.
+- Chat uses the official Live Chat API (scraping is not used).
+- Never commit `.env` — it stays gitignored.

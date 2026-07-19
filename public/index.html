@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Church Stream Monitor</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <header class="brand-row">
+        <p class="brand">Church Stream</p>
+        <p id="connection" class="connection">Connecting…</p>
+      </header>
+
+      <section class="status-block" aria-live="polite">
+        <p id="liveBadge" class="live-badge checking">CHECKING</p>
+        <h1 id="title" class="title">Looking for a live broadcast…</h1>
+      </section>
+
+      <section class="audio-block" aria-live="polite">
+        <p id="audioBadge" class="audio-badge unknown">AUDIO —</p>
+        <div class="meter" aria-hidden="true">
+          <div id="meterFill" class="meter-fill"></div>
+        </div>
+        <p id="audioDb" class="audio-db"></p>
+      </section>
+
+      <section class="chat-block">
+        <h2 class="chat-heading">Live chat</h2>
+        <div id="chat" class="chat" role="log" aria-relevant="additions"></div>
+      </section>
+
+      <footer class="footer">
+        <span id="updated">Updated —</span>
+      </footer>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
