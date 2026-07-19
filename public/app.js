@@ -116,14 +116,33 @@
   const NO_SOUND_RE =
     /\b(no\s*sound|no\s*audio|can'?t\s*hear|cannot\s*hear|dont\s*hear|don'?t\s*hear|ain'?t\s*hear|without\s*(sound|audio)|sound\s*(is\s*)?(out|gone|dead|missing|broken)|audio\s*(is\s*)?(out|gone|dead|missing|broken)|mute[d]?|silence|silent|zero\s*volume|no\s*volume|turn\s*(the\s*)?(sound|audio|volume)\s*up|where'?s\s*(the\s*)?(sound|audio)|lost\s*(the\s*)?(sound|audio))\b/i;
 
+  /** Flash no-sound alerts for 10s, then keep solid red. */
+  const ALERT_FLASH_MS = 10_000;
+  const alertFlashUntil = new Map();
+
   function isNoSoundAlert(text) {
     return NO_SOUND_RE.test(String(text || ""));
   }
 
   function renderChatMessage(msg) {
     const row = document.createElement("div");
+    row.className = "chat-row";
     const alert = isNoSoundAlert(msg.text);
-    row.className = alert ? "chat-row chat-alert" : "chat-row";
+
+    if (alert) {
+      row.classList.add("chat-alert");
+      const now = Date.now();
+      if (!alertFlashUntil.has(msg.id)) {
+        alertFlashUntil.set(msg.id, now + ALERT_FLASH_MS);
+      }
+      const until = alertFlashUntil.get(msg.id);
+      if (now < until) {
+        row.classList.add("chat-alert-flash");
+        window.setTimeout(() => {
+          row.classList.remove("chat-alert-flash");
+        }, until - now);
+      }
+    }
 
     const time = document.createElement("span");
     time.className = "chat-time";
@@ -222,6 +241,10 @@
         empty.textContent = "Waiting for chat messages…";
         els.chat.appendChild(empty);
       } else {
+        const keep = new Set(chat.map((m) => m.id));
+        for (const id of [...alertFlashUntil.keys()]) {
+          if (!keep.has(id)) alertFlashUntil.delete(id);
+        }
         for (const msg of chat) {
           els.chat.appendChild(renderChatMessage(msg));
         }

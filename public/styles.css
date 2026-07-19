@@ -351,7 +351,6 @@ body {
 }
 
 .chat-row.chat-alert {
-  animation: silent-flash 0.7s ease-in-out infinite;
   background: rgba(248, 113, 113, 0.12);
   padding: 0.35rem 0.45rem;
   margin-inline: -0.45rem;
@@ -363,6 +362,10 @@ body {
 .chat-row.chat-alert .chat-text {
   color: #fecaca;
   font-weight: 700;
+}
+
+.chat-row.chat-alert-flash {
+  animation: silent-flash 0.7s ease-in-out infinite;
 }
 
 .footer {
