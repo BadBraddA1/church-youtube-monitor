@@ -3,7 +3,7 @@
 Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube channel and shows:
 
 1. **LIVE / OFFLINE**
-2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself)
+2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself — flashing timer shows how long audio has been gone)
 3. **Live chat**
 4. **Livestream preview** — muted YouTube embed when live; **SMPTE-style color bars** (“OFF AIR”) when not live
 
@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/m
 
 - A small Node.js service watches your channel. **You only need a channel** (handle, UC… id, or URL). An optional **YouTube Data API key** makes live/chat checks more official/reliable when set.
 - **Channel-only mode** (no API key): loads the channel’s `/live` page for status and uses YouTube’s public live-chat endpoint for messages.
-- While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO**.
+- While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO** with a flashing elapsed timer (and a flashing preview outline).
 - The UI preview window swaps between color bars (offline) and a muted YouTube embed (live) so the booth always has a clear “on air / off air” picture.
 - **Chromium** opens `http://localhost:8787` in kiosk mode on boot.
 - The browser gets live updates over **Server-Sent Events** (`/api/events`).

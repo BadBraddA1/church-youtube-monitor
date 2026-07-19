@@ -193,7 +193,7 @@ body {
   display: grid;
   grid-template-columns: auto minmax(8rem, 18rem) auto;
   align-items: center;
-  gap: 1rem 1.25rem;
+  gap: 0.65rem 1.25rem;
 }
 
 .audio-badge {
@@ -208,11 +208,56 @@ body {
 
 .audio-badge.silent {
   color: var(--err);
+  animation: silent-flash 0.7s ease-in-out infinite;
 }
 
 .audio-badge.unknown,
 .audio-badge.unavailable {
   color: var(--muted);
+}
+
+.silent-timer {
+  grid-column: 1 / -1;
+  font-size: clamp(1.75rem, 5vw, 3.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--err);
+  animation: silent-flash 0.7s ease-in-out infinite;
+}
+
+.silent-timer[hidden] {
+  display: none !important;
+}
+
+@keyframes silent-flash {
+  0%,
+  100% {
+    opacity: 1;
+    color: var(--err);
+    text-shadow: 0 0 18px rgba(248, 113, 113, 0.45);
+  }
+  50% {
+    opacity: 0.25;
+    color: #fff;
+    text-shadow: none;
+  }
+}
+
+.stage.audio-alert .preview {
+  outline: 3px solid var(--err);
+  outline-offset: 2px;
+  animation: preview-flash 0.7s ease-in-out infinite;
+}
+
+@keyframes preview-flash {
+  0%,
+  100% {
+    outline-color: var(--err);
+  }
+  50% {
+    outline-color: rgba(248, 113, 113, 0.15);
+  }
 }
 
 .meter {

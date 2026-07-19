@@ -6,14 +6,18 @@
     audioBadge: document.getElementById("audioBadge"),
     meterFill: document.getElementById("meterFill"),
     audioDb: document.getElementById("audioDb"),
+    silentTimer: document.getElementById("silentTimer"),
     chat: document.getElementById("chat"),
     updated: document.getElementById("updated"),
     colorBars: document.getElementById("colorBars"),
     livePlayer: document.getElementById("livePlayer"),
+    stage: document.querySelector(".stage"),
   };
 
   let lastChatKey = "";
   let lastVideoId = null;
+  let silentSinceMs = null;
+  let tickTimer = null;
 
   function showColorBars() {
     lastVideoId = null;
@@ -45,6 +49,54 @@
       showLiveEmbed(state.videoId);
     } else {
       showColorBars();
+    }
+  }
+
+  function formatElapsed(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function paintSilentTimer() {
+    if (silentSinceMs == null) {
+      els.silentTimer.hidden = true;
+      els.silentTimer.textContent = "";
+      els.stage.classList.remove("audio-alert");
+      return;
+    }
+    const elapsed = Date.now() - silentSinceMs;
+    els.silentTimer.hidden = false;
+    els.silentTimer.textContent = `NO AUDIO ${formatElapsed(elapsed)}`;
+    els.stage.classList.add("audio-alert");
+  }
+
+  function syncSilentClock(state) {
+    const active =
+      state.live && state.audio === "silent" && state.silentSince;
+    if (active) {
+      const next = Date.parse(state.silentSince);
+      if (!Number.isNaN(next)) {
+        silentSinceMs = next;
+      } else if (silentSinceMs == null) {
+        silentSinceMs = Date.now();
+      }
+      if (!tickTimer) {
+        tickTimer = setInterval(paintSilentTimer, 250);
+      }
+      paintSilentTimer();
+    } else {
+      silentSinceMs = null;
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+      paintSilentTimer();
     }
   }
 
@@ -110,6 +162,8 @@
       els.audioDb.textContent = `${state.audioDb.toFixed(1)} dB`;
     }
 
+    syncSilentClock(state);
+
     const chat = Array.isArray(state.chat) ? state.chat : [];
     const chatKey = chat.map((m) => m.id).join("|");
     if (chatKey !== lastChatKey) {
@@ -166,7 +220,6 @@
     };
   }
 
-  // Default offline look before first state arrives
   showColorBars();
 
   fetch("/api/state")

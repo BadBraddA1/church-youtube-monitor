@@ -44,16 +44,38 @@ export class Monitor {
       config.silenceHoldSec,
       (info) => {
         if (!this.store.get().live) {
-          this.store.patch({ audio: "unknown", audioDb: null });
+          this.store.patch({
+            audio: "unknown",
+            audioDb: null,
+            silentSince: null,
+          });
           return;
         }
         if (info.unavailable) {
-          this.store.patch({ audio: "unavailable", audioDb: null });
+          this.store.patch({
+            audio: "unavailable",
+            audioDb: null,
+            silentSince: null,
+          });
+          return;
+        }
+        if (info.silent) {
+          const prev = this.store.get();
+          const silentSince =
+            prev.audio === "silent" && prev.silentSince
+              ? prev.silentSince
+              : new Date().toISOString();
+          this.store.patch({
+            audio: "silent",
+            audioDb: info.db,
+            silentSince,
+          });
           return;
         }
         this.store.patch({
-          audio: info.silent ? "silent" : "ok",
+          audio: "ok",
           audioDb: info.db,
+          silentSince: null,
         });
       },
     );
@@ -68,6 +90,7 @@ export class Monitor {
         connectionDetail: formatErr(err),
         live: false,
         audio: "unknown",
+        silentSince: null,
       });
       return;
     }
@@ -182,6 +205,7 @@ export class Monitor {
           title: null,
           audio: "unknown",
           audioDb: null,
+          silentSince: null,
           chat: [],
         });
         this.scheduleLive(this.config.livePollMs);

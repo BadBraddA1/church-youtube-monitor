@@ -17,6 +17,8 @@ export interface MonitorState {
   title: string | null;
   audio: AudioState;
   audioDb: number | null;
+  /** ISO timestamp when silence was declared; null when audio is ok / not tracking */
+  silentSince: string | null;
   chat: ChatMessage[];
   updatedAt: string;
 }
@@ -30,6 +32,7 @@ export function emptyState(): MonitorState {
     title: null,
     audio: "unknown",
     audioDb: null,
+    silentSince: null,
     chat: [],
     updatedAt: new Date().toISOString(),
   };
