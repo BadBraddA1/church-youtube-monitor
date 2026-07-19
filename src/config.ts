@@ -33,6 +33,8 @@ function envFloat(name: string, fallback: number): number {
 export interface AppConfig {
   youtubeChannel: string;
   youtubeApiKey: string;
+  /** True when a non-empty API key is set */
+  hasApiKey: boolean;
   port: number;
   livePollMs: number;
   chatPollMs: number;
@@ -43,11 +45,16 @@ export interface AppConfig {
 
 export function loadConfig(): AppConfig {
   const youtubeApiKey = process.env.YOUTUBE_API_KEY?.trim() ?? "";
-  const youtubeChannel = envString("YOUTUBE_CHANNEL", "@YourChurchHandle");
+  // Channel alone is enough. API key is optional.
+  const youtubeChannel = envString(
+    "YOUTUBE_CHANNEL",
+    "https://www.youtube.com/@ArnoldCoC",
+  );
 
   return {
     youtubeChannel,
     youtubeApiKey,
+    hasApiKey: youtubeApiKey.length > 0,
     port: envInt("PORT", 8787),
     livePollMs: envInt("LIVE_POLL_MS", 45_000),
     chatPollMs: envInt("CHAT_POLL_MS", 4_000),
