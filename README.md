@@ -4,7 +4,7 @@ Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube c
 
 1. **LIVE / OFFLINE**
 2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself — flashing timer shows how long audio has been gone)
-3. **Live chat** (timestamps on every message; phrases like “no sound” / “can’t hear” flash)
+3. **Live chat** (timestamps on every message; “no sound” / “can’t hear” flash for 10s then stay red)
 4. **Livestream preview** — muted YouTube embed when live; **SMPTE-style color bars** (“OFF AIR”) when not live
 
 Designed for a TV in the booth or lobby — glanceable from across the room.
