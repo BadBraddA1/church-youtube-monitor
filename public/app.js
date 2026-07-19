@@ -8,9 +8,45 @@
     audioDb: document.getElementById("audioDb"),
     chat: document.getElementById("chat"),
     updated: document.getElementById("updated"),
+    colorBars: document.getElementById("colorBars"),
+    livePlayer: document.getElementById("livePlayer"),
   };
 
   let lastChatKey = "";
+  let lastVideoId = null;
+
+  function showColorBars() {
+    lastVideoId = null;
+    els.colorBars.hidden = false;
+    els.livePlayer.hidden = true;
+    els.livePlayer.removeAttribute("src");
+  }
+
+  function showLiveEmbed(videoId) {
+    els.colorBars.hidden = true;
+    els.livePlayer.hidden = false;
+    if (lastVideoId === videoId && els.livePlayer.getAttribute("src")) {
+      return;
+    }
+    lastVideoId = videoId;
+    const params = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      controls: "1",
+      modestbranding: "1",
+      rel: "0",
+      playsinline: "1",
+    });
+    els.livePlayer.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params}`;
+  }
+
+  function updatePreview(state) {
+    if (state.live && state.videoId) {
+      showLiveEmbed(state.videoId);
+    } else {
+      showColorBars();
+    }
+  }
 
   function render(state) {
     if (!state) return;
@@ -41,6 +77,8 @@
       els.liveBadge.classList.add("offline");
       els.title.textContent = "Channel is not live right now";
     }
+
+    updatePreview(state);
 
     els.audioBadge.className = "audio-badge";
     els.meterFill.classList.remove("silent");
@@ -128,11 +166,15 @@
     };
   }
 
+  // Default offline look before first state arrives
+  showColorBars();
+
   fetch("/api/state")
     .then((r) => r.json())
     .then(render)
     .catch(() => {
       els.connection.textContent = "Waiting for server…";
+      showColorBars();
     })
     .finally(connect);
 })();

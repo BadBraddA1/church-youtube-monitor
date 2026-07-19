@@ -14,23 +14,72 @@
         <p id="connection" class="connection">Connecting…</p>
       </header>
 
-      <section class="status-block" aria-live="polite">
-        <p id="liveBadge" class="live-badge checking">CHECKING</p>
-        <h1 id="title" class="title">Looking for a live broadcast…</h1>
-      </section>
+      <div class="mid">
+        <div class="left-col">
+          <section class="status-block" aria-live="polite">
+            <p id="liveBadge" class="live-badge checking">CHECKING</p>
+            <h1 id="title" class="title">Looking for a live broadcast…</h1>
+          </section>
 
-      <section class="audio-block" aria-live="polite">
-        <p id="audioBadge" class="audio-badge unknown">AUDIO —</p>
-        <div class="meter" aria-hidden="true">
-          <div id="meterFill" class="meter-fill"></div>
+          <section class="preview-block" aria-label="Livestream preview">
+            <div id="preview" class="preview">
+              <div id="colorBars" class="color-bars">
+                <div class="bars-main" aria-hidden="true">
+                  <span style="--bar:#c0c0c0"></span>
+                  <span style="--bar:#c0c000"></span>
+                  <span style="--bar:#00c0c0"></span>
+                  <span style="--bar:#00c000"></span>
+                  <span style="--bar:#c000c0"></span>
+                  <span style="--bar:#c00000"></span>
+                  <span style="--bar:#0000c0"></span>
+                </div>
+                <div class="bars-mid" aria-hidden="true">
+                  <span style="--bar:#0000c0"></span>
+                  <span style="--bar:#101010"></span>
+                  <span style="--bar:#c000c0"></span>
+                  <span style="--bar:#101010"></span>
+                  <span style="--bar:#00c0c0"></span>
+                  <span style="--bar:#101010"></span>
+                  <span style="--bar:#c0c0c0"></span>
+                </div>
+                <div class="bars-pluge" aria-hidden="true">
+                  <span style="--bar:#00214c"></span>
+                  <span style="--bar:#ffffff"></span>
+                  <span style="--bar:#2a00a0"></span>
+                  <span class="pluge-group">
+                    <i style="--bar:#000"></i>
+                    <i style="--bar:#0d0d0d"></i>
+                    <i style="--bar:#1a1a1a"></i>
+                    <i style="--bar:#0d0d0d"></i>
+                  </span>
+                </div>
+                <p class="bars-label">OFF AIR</p>
+              </div>
+              <iframe
+                id="livePlayer"
+                class="live-player"
+                title="YouTube livestream"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+                hidden
+              ></iframe>
+            </div>
+          </section>
+
+          <section class="audio-block" aria-live="polite">
+            <p id="audioBadge" class="audio-badge unknown">AUDIO —</p>
+            <div class="meter" aria-hidden="true">
+              <div id="meterFill" class="meter-fill"></div>
+            </div>
+            <p id="audioDb" class="audio-db"></p>
+          </section>
         </div>
-        <p id="audioDb" class="audio-db"></p>
-      </section>
 
-      <section class="chat-block">
-        <h2 class="chat-heading">Live chat</h2>
-        <div id="chat" class="chat" role="log" aria-relevant="additions"></div>
-      </section>
+        <section class="chat-block">
+          <h2 class="chat-heading">Live chat</h2>
+          <div id="chat" class="chat" role="log" aria-relevant="additions"></div>
+        </section>
+      </div>
 
       <footer class="footer">
         <span id="updated">Updated —</span>

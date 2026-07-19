@@ -5,6 +5,7 @@ Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s YouTube c
 1. **LIVE / OFFLINE**
 2. **AUDIO OK / NO AUDIO** (silence detected from the stream itself)
 3. **Live chat**
+4. **Livestream preview** — muted YouTube embed when live; **SMPTE-style color bars** (“OFF AIR”) when not live
 
 Designed for a TV in the booth or lobby — glanceable from across the room.
 
@@ -12,6 +13,7 @@ Designed for a TV in the booth or lobby — glanceable from across the room.
 
 - A small Node.js service on the Pi polls the **YouTube Data API** for a live broadcast and chat.
 - While live, **yt-dlp + ffmpeg** pull stream audio and measure loudness; if it stays quiet past a threshold, the UI flips to **NO AUDIO**.
+- The UI preview window swaps between color bars (offline) and a muted YouTube embed (live) so the booth always has a clear “on air / off air” picture.
 - **Chromium** opens `http://localhost:8787` in kiosk mode on boot.
 - The browser gets live updates over **Server-Sent Events** (`/api/events`).
 
