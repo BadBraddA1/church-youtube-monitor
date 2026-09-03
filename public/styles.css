@@ -70,7 +70,7 @@ body {
 
 .platforms.single {
   grid-template-columns: 1fr;
-  max-width: 960px;
+  max-width: min(1400px, 100%);
   margin-inline: auto;
   width: 100%;
 }
