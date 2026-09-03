@@ -10,6 +10,8 @@
   const platformsEl = document.querySelector(".platforms");
   const updatedEl = document.getElementById("updated");
   const clockEl = document.getElementById("clock");
+  const clockDateEl = document.getElementById("clock-date");
+  const channelLineEl = document.getElementById("channel-line");
 
   const alertFlashUntil = new Map();
   const lastChatKey = { youtube: "", facebook: "" };
@@ -258,10 +260,11 @@
 
     panel.audioBadge.className = "audio-badge";
     panel.meterFill.classList.remove("silent");
+    panel.root.classList.remove("audio-alert");
     if (!state.live) {
       panel.audioBadge.textContent = "AUDIO —";
       panel.audioBadge.classList.add("unknown");
-      panel.meterFill.style.width = "0%";
+      panel.meterFill.style.transform = "scaleX(0)";
       panel.audioDb.textContent = "";
     } else if (state.audio === "ok") {
       panel.audioBadge.textContent = "AUDIO OK";
@@ -270,10 +273,11 @@
       panel.audioBadge.textContent = "NO AUDIO";
       panel.audioBadge.classList.add("silent");
       panel.meterFill.classList.add("silent");
+      panel.root.classList.add("audio-alert");
     } else if (state.audio === "unavailable") {
       panel.audioBadge.textContent = "AUDIO ?";
       panel.audioBadge.classList.add("unavailable");
-      panel.meterFill.style.width = "0%";
+      panel.meterFill.style.transform = "scaleX(0)";
       panel.audioDb.textContent = "meter offline";
     } else {
       panel.audioBadge.textContent = "AUDIO …";
@@ -282,8 +286,10 @@
 
     if (state.live && typeof state.audioDb === "number") {
       const pct = Math.max(0, Math.min(100, ((state.audioDb + 60) / 60) * 100));
-      panel.meterFill.style.width = `${pct}%`;
+      panel.meterFill.style.transform = `scaleX(${pct / 100})`;
       panel.audioDb.textContent = `${state.audioDb.toFixed(1)} dB`;
+    } else if (state.live && state.audio !== "unavailable") {
+      panel.meterFill.style.transform = "scaleX(0)";
     }
 
     syncSilentClock(id, state);
@@ -324,6 +330,22 @@
     }
   }
 
+  function paintClock() {
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    if (clockDateEl) {
+      clockDateEl.textContent = now.toLocaleDateString([], {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      });
+    }
+  }
+
   function render(state) {
     if (!state) return;
 
@@ -335,6 +357,22 @@
     platformsEl.classList.toggle("single", !(ytOn && fbOn));
     renderPlatform("youtube", yt);
     renderPlatform("facebook", fb);
+
+    if (channelLineEl) {
+      if (ytOn && !fbOn) {
+        channelLineEl.textContent = yt.label
+          ? `example church · ${yt.label}`
+          : "example church · YouTube";
+      } else if (ytOn && fbOn) {
+        channelLineEl.textContent = "example church · YouTube + Facebook";
+      } else if (fbOn) {
+        channelLineEl.textContent = fb.label
+          ? `example church · ${fb.label}`
+          : "example church · Facebook";
+      } else {
+        channelLineEl.textContent = "example church";
+      }
+    }
 
     try {
       updatedEl.textContent = `Updated ${new Date(state.updatedAt).toLocaleTimeString()}`;
@@ -359,15 +397,15 @@
     };
   }
 
-  setInterval(() => {
-    clockEl.textContent = new Date().toLocaleTimeString();
-  }, 1000);
+  paintClock();
+  setInterval(paintClock, 1000);
 
   fetch("/api/state")
     .then((r) => r.json())
     .then(render)
     .catch(() => {
       clockEl.textContent = "Waiting for server…";
+      if (clockDateEl) clockDateEl.textContent = "";
     })
     .finally(connect);
 })();
