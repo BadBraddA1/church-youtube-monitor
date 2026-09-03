@@ -9,19 +9,27 @@
   </head>
   <body>
     <main class="stage">
-      <header class="brand-row">
-        <p class="brand">Church Stream</p>
-        <p id="clock" class="connection"></p>
+      <header class="top-bar">
+        <div class="top-brand">
+          <p class="brand">Church Stream</p>
+          <p id="channel-line" class="channel-line">Arnold CoC · YouTube</p>
+        </div>
+        <div class="clock-block" aria-live="polite">
+          <p id="clock" class="clock-time"></p>
+          <p id="clock-date" class="clock-date"></p>
+        </div>
       </header>
 
       <div class="platforms">
         <section class="platform" data-platform="youtube" id="panel-youtube">
-          <header class="platform-head">
-            <h2 class="platform-name">YouTube</h2>
-            <p class="platform-detail" data-el="connection">Connecting…</p>
-          </header>
-          <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
-          <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+          <div class="status-row">
+            <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
+            <div class="status-meta">
+              <h2 class="platform-name">YouTube</h2>
+              <p class="platform-detail" data-el="connection">Connecting…</p>
+              <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+            </div>
+          </div>
           <div class="preview" data-el="preview">
             <div class="color-bars" data-el="colorBars">
               <div class="bars-main" aria-hidden="true">
@@ -64,27 +72,31 @@
               hidden
             ></iframe>
           </div>
-          <div class="audio-block">
-            <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
-            <div class="meter" aria-hidden="true">
-              <div class="meter-fill" data-el="meterFill"></div>
+          <div class="bottom-rail">
+            <div class="audio-block">
+              <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
+              <div class="meter" aria-hidden="true">
+                <div class="meter-fill" data-el="meterFill"></div>
+              </div>
+              <p class="audio-db" data-el="audioDb"></p>
+              <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
             </div>
-            <p class="audio-db" data-el="audioDb"></p>
-            <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
-          </div>
-          <div class="chat-block">
-            <h4 class="chat-heading">Live chat</h4>
-            <div class="chat" data-el="chat" role="log"></div>
+            <div class="chat-block">
+              <h4 class="chat-heading">Live chat</h4>
+              <div class="chat" data-el="chat" role="log"></div>
+            </div>
           </div>
         </section>
 
-        <section class="platform" data-platform="facebook" id="panel-facebook">
-          <header class="platform-head">
-            <h2 class="platform-name">Facebook</h2>
-            <p class="platform-detail" data-el="connection">Connecting…</p>
-          </header>
-          <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
-          <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+        <section class="platform" data-platform="facebook" id="panel-facebook" hidden>
+          <div class="status-row">
+            <p class="live-badge checking" data-el="liveBadge">CHECKING</p>
+            <div class="status-meta">
+              <h2 class="platform-name">Facebook</h2>
+              <p class="platform-detail" data-el="connection">Connecting…</p>
+              <h3 class="title" data-el="title">Looking for a live broadcast…</h3>
+            </div>
+          </div>
           <div class="preview" data-el="preview">
             <div class="color-bars" data-el="colorBars">
               <div class="bars-main" aria-hidden="true">
@@ -134,17 +146,19 @@
               hidden
             ></iframe>
           </div>
-          <div class="audio-block">
-            <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
-            <div class="meter" aria-hidden="true">
-              <div class="meter-fill" data-el="meterFill"></div>
+          <div class="bottom-rail">
+            <div class="audio-block">
+              <p class="audio-badge unknown" data-el="audioBadge">AUDIO —</p>
+              <div class="meter" aria-hidden="true">
+                <div class="meter-fill" data-el="meterFill"></div>
+              </div>
+              <p class="audio-db" data-el="audioDb"></p>
+              <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
             </div>
-            <p class="audio-db" data-el="audioDb"></p>
-            <p class="silent-timer" data-el="silentTimer" hidden>NO AUDIO 0:00</p>
-          </div>
-          <div class="chat-block">
-            <h4 class="chat-heading">Comments</h4>
-            <div class="chat" data-el="chat" role="log"></div>
+            <div class="chat-block">
+              <h4 class="chat-heading">Comments</h4>
+              <div class="chat" data-el="chat" role="log"></div>
+            </div>
           </div>
         </section>
       </div>

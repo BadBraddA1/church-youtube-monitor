@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "layout-transition",
+        "value": "width",
+        "createdAt": "2026-09-03T23:22:30.445Z",
+        "reason": "Audio level meter must animate width to match real dB; scaleX would misread as progress fill"
+      }
+    ]
+  }
+}
