@@ -52,10 +52,13 @@ export function loadConfig(): AppConfig {
     "YOUTUBE_CHANNEL",
     "https://www.youtube.com/@ArnoldCoC",
   );
-  const facebookPageUrl =
-    process.env.FACEBOOK_PAGE_URL?.trim() ||
-    "https://www.facebook.com/arnoldchurchofchrist";
+  // Facebook is opt-in: set FACEBOOK_ENABLED=1 and FACEBOOK_PAGE_URL to show it.
+  const facebookEnabledFlag = (process.env.FACEBOOK_ENABLED ?? "0").trim();
+  const facebookPageUrl = process.env.FACEBOOK_PAGE_URL?.trim() ?? "";
   const facebookAccessToken = process.env.FACEBOOK_ACCESS_TOKEN?.trim() ?? "";
+  const facebookEnabled =
+    ["1", "true", "yes", "on"].includes(facebookEnabledFlag.toLowerCase()) &&
+    facebookPageUrl.length > 0;
 
   return {
     youtubeChannel,
@@ -64,7 +67,7 @@ export function loadConfig(): AppConfig {
     facebookPageUrl,
     facebookAccessToken,
     hasFacebookToken: facebookAccessToken.length > 0,
-    facebookEnabled: facebookPageUrl.length > 0,
+    facebookEnabled,
     port: envInt("PORT", 8787),
     livePollMs: envInt("LIVE_POLL_MS", 45_000),
     chatPollMs: envInt("CHAT_POLL_MS", 4_000),

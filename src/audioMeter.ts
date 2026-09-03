@@ -193,15 +193,16 @@ export async function checkBinsAvailable(): Promise<{
   ytdlp: boolean;
   ffmpeg: boolean;
 }> {
-  const check = (cmd: string) =>
+  // yt-dlp accepts --version; ffmpeg prefers -version ( --version can fail).
+  const check = (cmd: string, args: string[]) =>
     new Promise<boolean>((resolve) => {
-      const p = spawn(cmd, ["--version"], { stdio: "ignore" });
+      const p = spawn(cmd, args, { stdio: "ignore" });
       p.on("error", () => resolve(false));
       p.on("exit", (code) => resolve(code === 0));
     });
   const [ytdlp, ffmpeg] = await Promise.all([
-    check("yt-dlp"),
-    check("ffmpeg"),
+    check("yt-dlp", ["--version"]),
+    check("ffmpeg", ["-version"]),
   ]);
   return { ytdlp, ffmpeg };
 }

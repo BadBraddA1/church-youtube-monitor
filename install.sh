@@ -62,6 +62,14 @@ if [[ ! -f .env ]]; then
   cp .env.example .env
 fi
 
+# Facebook off unless explicitly enabled
+if ! grep -q '^FACEBOOK_ENABLED=' .env; then
+  echo 'FACEBOOK_ENABLED=0' >> .env
+fi
+if [[ -n "${FACEBOOK_ENABLED:-}" ]]; then
+  sed -i "s|^FACEBOOK_ENABLED=.*|FACEBOOK_ENABLED=${FACEBOOK_ENABLED}|" .env
+fi
+
 # Always ensure channel is set (preserve existing non-empty channel)
 if grep -q '^YOUTUBE_CHANNEL=$' .env 2>/dev/null || ! grep -q '^YOUTUBE_CHANNEL=' .env; then
   if grep -q '^YOUTUBE_CHANNEL=' .env; then
