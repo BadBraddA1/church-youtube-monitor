@@ -8,7 +8,7 @@
 #   ./install.sh
 #
 # Optional env overrides:
-#   YOUTUBE_CHANNEL=https://www.youtube.com/@ArnoldCoC
+#   YOUTUBE_CHANNEL=https://www.youtube.com/@YourChurch
 #   YOUTUBE_API_KEY=   # optional
 #   INSTALL_DIR=~/church-youtube-monitor
 #   REPO_URL=https://github.com/BadBraddA1/church-youtube-monitor.git
@@ -17,8 +17,8 @@ set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/BadBraddA1/church-youtube-monitor.git}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/church-youtube-monitor}"
-CHANNEL_DEFAULT="${YOUTUBE_CHANNEL:-https://www.youtube.com/@ArnoldCoC}"
-FB_DEFAULT="${FACEBOOK_PAGE_URL:-https://www.facebook.com/arnoldchurchofchrist}"
+CHANNEL_DEFAULT="${YOUTUBE_CHANNEL:-https://www.youtube.com/@YourChurch}"
+FB_DEFAULT="${FACEBOOK_PAGE_URL:-}"
 API_KEY_DEFAULT="${YOUTUBE_API_KEY:-}"
 FB_TOKEN_DEFAULT="${FACEBOOK_ACCESS_TOKEN:-}"
 

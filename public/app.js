@@ -361,16 +361,16 @@
     if (channelLineEl) {
       if (ytOn && !fbOn) {
         channelLineEl.textContent = yt.label
-          ? `Arnold CoC · ${yt.label}`
-          : "Arnold CoC · YouTube";
+          ? yt.label
+          : "YouTube";
       } else if (ytOn && fbOn) {
-        channelLineEl.textContent = "Arnold CoC · YouTube + Facebook";
+        channelLineEl.textContent = "YouTube + Facebook";
       } else if (fbOn) {
         channelLineEl.textContent = fb.label
-          ? `Arnold CoC · ${fb.label}`
-          : "Arnold CoC · Facebook";
+          ? fb.label
+          : "Facebook";
       } else {
-        channelLineEl.textContent = "Arnold CoC";
+        channelLineEl.textContent = "Church YouTube Monitor";
       }
     }
 
