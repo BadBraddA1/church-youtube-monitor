@@ -48,10 +48,7 @@ export interface AppConfig {
 
 export function loadConfig(): AppConfig {
   const youtubeApiKey = process.env.YOUTUBE_API_KEY?.trim() ?? "";
-  const youtubeChannel = envString(
-    "YOUTUBE_CHANNEL",
-    "https://www.youtube.com/@YOUR_CHANNEL",
-  );
+  const youtubeChannel = envString("YOUTUBE_CHANNEL");
   // Facebook is opt-in: set FACEBOOK_ENABLED=1 and FACEBOOK_PAGE_URL to show it.
   const facebookEnabledFlag = (process.env.FACEBOOK_ENABLED ?? "0").trim();
   const facebookPageUrl = process.env.FACEBOOK_PAGE_URL?.trim() ?? "";

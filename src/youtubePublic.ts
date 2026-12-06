@@ -123,9 +123,7 @@ export async function openPublicChatSession(
   videoId: string,
 ): Promise<PublicChatSession | null> {
   const html = await fetchText(`https://www.youtube.com/watch?v=${videoId}`);
-  const apiKey =
-    html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1] ??
-    "";
+  const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
   const clientVersion =
     html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1] ??
     "2.20260715.04.00";
@@ -138,7 +136,7 @@ export async function openPublicChatSession(
       /"reloadContinuationData":\{"continuation":"([^"]+)"/,
     )?.[1];
 
-  if (!continuation) return null;
+  if (!apiKey || !continuation) return null;
 
   return { apiKey, clientVersion, continuation };
 }

@@ -361,16 +361,16 @@
     if (channelLineEl) {
       if (ytOn && !fbOn) {
         channelLineEl.textContent = yt.label
-          ? `example church · ${yt.label}`
-          : "example church · YouTube";
+          ? yt.label
+          : "YouTube";
       } else if (ytOn && fbOn) {
-        channelLineEl.textContent = "example church · YouTube + Facebook";
+        channelLineEl.textContent = "YouTube + Facebook";
       } else if (fbOn) {
         channelLineEl.textContent = fb.label
-          ? `example church · ${fb.label}`
-          : "example church · Facebook";
+          ? fb.label
+          : "Facebook";
       } else {
-        channelLineEl.textContent = "example church";
+        channelLineEl.textContent = "Church YouTube Monitor";
       }
     }
 

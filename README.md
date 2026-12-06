@@ -1,4 +1,4 @@
-# Church Stream Monitor (YouTube + Facebook)
+# Church YouTube Monitor
 
 Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s **YouTube** and **Facebook** pages side by side:
 
@@ -9,10 +9,10 @@ Fullscreen kiosk for a **Raspberry Pi 5** that watches your church’s **YouTube
 
 Designed for a TV in the booth or lobby — glanceable from across the room.
 
-Defaults:
+Set your channel in `.env` (the installer will not overwrite a non-empty `YOUTUBE_CHANNEL` already on the Pi):
 
-- YouTube: `https://www.youtube.com/@YOUR_CHANNEL`
-- Facebook: `https://www.facebook.com/YOUR_PAGE`
+- `YOUTUBE_CHANNEL` — required (example: `https://www.youtube.com/@YourChurch`)
+- `FACEBOOK_PAGE_URL` — optional; leave blank if you are not watching Facebook
 
 ## Install on a Raspberry Pi (one command)
 
@@ -26,7 +26,7 @@ That will:
 
 - Clone into `~/church-youtube-monitor`
 - Install Node, ffmpeg, yt-dlp, Chromium
-- Build the app and write `.env` (YouTube + Facebook placeholders)
+- Build the app and write `.env` if it is missing (placeholder channel; edit it before the first service)
 - Enable **systemd** so the monitor starts on every boot
 - Enable **desktop auto-login** + Chromium kiosk autostart
 
@@ -40,8 +40,8 @@ Optional overrides:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/main/install.sh | \
-  YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL \
-  FACEBOOK_PAGE_URL=https://www.facebook.com/YOUR_PAGE \
+  YOUTUBE_CHANNEL=https://www.youtube.com/@YourChurch \
+  FACEBOOK_PAGE_URL=https://www.facebook.com/YourChurch \
   bash
 ```
 
@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/BadBraddA1/church-youtube-monitor/m
 
 1. Create a Meta app at [developers.facebook.com](https://developers.facebook.com/)
 2. Add **Facebook Login** / Pages permissions: `pages_read_engagement`, `pages_read_user_content`, `pages_show_list`
-3. Generate a **Page access token** for your congregation
+3. Generate a **Page access token** for your church’s Facebook Page
 4. Put it in `.env` as `FACEBOOK_ACCESS_TOKEN=...` and restart the service
 
 Without a token, Facebook still appears on the kiosk (timeline plugin) and will flip to LIVE if the public probe finds a live video.
@@ -73,7 +73,7 @@ Without a token, Facebook still appears on the kiosk (timeline plugin) and will 
 ```bash
 git clone https://github.com/BadBraddA1/church-youtube-monitor.git
 cd church-youtube-monitor
-cp .env.example .env   # YouTube + Facebook already filled in
+cp .env.example .env   # then set YOUTUBE_CHANNEL (and Facebook if you want it)
 npm ci
 npm run dev
 # open http://localhost:8787
@@ -105,8 +105,8 @@ nano .env
 Minimum:
 
 ```bash
-YOUTUBE_CHANNEL=https://www.youtube.com/@YOUR_CHANNEL
-FACEBOOK_PAGE_URL=https://www.facebook.com/YOUR_PAGE
+YOUTUBE_CHANNEL=https://www.youtube.com/@YourChurch
+FACEBOOK_PAGE_URL=
 # YOUTUBE_API_KEY=            # optional
 # FACEBOOK_ACCESS_TOKEN=      # optional but recommended for FB live + comments
 ```
@@ -170,7 +170,7 @@ JSON snapshot: `http://localhost:8787/api/state`
 | Symptom | What to check |
 |---------|----------------|
 | **ERROR** / channel empty | Set `YOUTUBE_CHANNEL` to handle or URL |
-| Channel never goes live | URL/handle typos; try `@YOUR_CHANNEL` or full `https://www.youtube.com/@YOUR_CHANNEL` |
+| Channel never goes live | URL/handle typos; try `@YourChurch` or the full `https://www.youtube.com/@YourChurch` |
 | LIVE but no chat | Chat may be disabled on the stream; or retry — public chat re-opens session automatically |
 | **AUDIO ?** | Install/update `yt-dlp` and `ffmpeg`; live stream must be publicly accessible |
 | Kiosk doesn’t open | Autostart desktop file under `~/.config/autostart/`; run `scripts/start-kiosk.sh` manually |
